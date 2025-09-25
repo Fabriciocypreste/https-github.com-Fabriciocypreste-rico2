@@ -150,6 +150,19 @@
             box-shadow: none;
         }
 
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
         /* Animations & Effects */
         @keyframes fadeIn {
             from { opacity: 0; }
@@ -241,6 +254,43 @@
             border-color: #c084fc; /* light purple */
             box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.4);
             color: white;
+        }
+        
+        /* Editor-specific Styles */
+        .editor-canvas-container {
+            background-color: var(--bg-tertiary);
+            background-image: linear-gradient(var(--border-secondary) 1px, transparent 1px), linear-gradient(to right, var(--border-secondary) 1px, var(--bg-tertiary) 1px);
+            background-size: 20px 20px;
+        }
+
+        .canvas-element {
+            position: absolute;
+            box-sizing: border-box;
+            user-select: none; 
+            -webkit-user-select: none;
+            transition: outline 0.1s ease-in-out;
+        }
+
+        .canvas-element:hover {
+            outline: 2px dashed rgba(139, 92, 246, 0.5);
+            outline-offset: 2px;
+        }
+
+        .selected-element {
+            outline: 2px solid var(--form-focus-border);
+            outline-offset: 2px;
+        }
+
+        /* Scroll Fade-in Animation */
+        .tool-card-wrapper {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+
+        .tool-card-wrapper.is-visible {
+            opacity: 1;
+            transform: translateY(0);
         }
     </style>
 </head>

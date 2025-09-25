@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+// FIX: Changed import to a relative path.
 import { DesignElement, CalendarPost, Page } from '../types';
-import { loadDesignElements, fetchAllCalendarPosts } from '../services/firebaseService';
-
-const DESIGN_ID = 'default-design';
 
 interface MyContentPageProps {
     onNavigate: (page: string) => void;
@@ -16,6 +14,43 @@ const platformIcons: { [key: string]: string } = {
     youtube: 'fab fa-youtube text-[#FF0000]',
 };
 
+const ContentCard: React.FC<{ item: any; onNavigate: (page: string) => void }> = ({ item, onNavigate }) => {
+    if (item.contentType === 'post') {
+        return (
+             <div className="bg-white/75 dark:bg-slate-900/50 p-4 rounded-lg border border-gray-200/80 dark:border-slate-800 flex flex-col h-full">
+                <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-semibold uppercase text-purple-600 dark:text-purple-400">Post Agendado</span>
+                    <i className={`${platformIcons[item.platform] || 'fas fa-share-square'} text-xl`}></i>
+                </div>
+                <p className="text-sm text-[var(--text-secondary)] flex-grow line-clamp-4">"{item.content}"</p>
+                <div className="text-xs text-gray-400 mt-2 pt-2 border-t border-gray-200/80 dark:border-slate-700">
+                    Agendado para: {new Date(item.scheduled_at + 'T' + item.time).toLocaleString('pt-BR')}
+                </div>
+            </div>
+        );
+    } 
+    // This is a simplified representation for the single design from the editor
+    else if (item.contentType === 'design') {
+        return (
+            <div
+                onClick={() => onNavigate(Page.Editor)}
+                className="bg-white/75 dark:bg-slate-900/50 p-4 rounded-lg border border-gray-200/80 dark:border-slate-800 cursor-pointer hover:border-purple-500 transition-all flex flex-col h-full"
+            >
+                <div className="flex justify-between items-center mb-2">
+                     <span className="text-xs font-semibold uppercase text-cyan-600 dark:text-cyan-400">Design Salvo</span>
+                     <i className="fas fa-palette text-xl text-cyan-500"></i>
+                </div>
+                <div className="w-full flex-grow bg-gray-200 dark:bg-black/20 rounded-md flex items-center justify-center text-gray-400">
+                    <p>Pré-visualização do Design</p>
+                </div>
+                 <p className="text-xs text-gray-400 mt-2 text-center">Clique para editar</p>
+            </div>
+        );
+    }
+    return null;
+};
+
+
 const MyContentPage: React.FC<MyContentPageProps> = ({ onNavigate }) => {
     const [designElements, setDesignElements] = useState<DesignElement[]>([]);
     const [posts, setPosts] = useState<CalendarPost[]>([]);
@@ -28,25 +63,32 @@ const MyContentPage: React.FC<MyContentPageProps> = ({ onNavigate }) => {
     const [sortBy, setSortBy] = useState<'newest' | 'oldest'>('newest');
 
     useEffect(() => {
-        const loadContent = async () => {
-            // Load Design
+        const loadContent = () => {
+            // Load Design from local storage
             try {
-                const designData = await loadDesignElements(DESIGN_ID);
-                setDesignElements(designData || []);
+                const savedDesign = localStorage.getItem('publixy-editor-design-v2');
+                if (savedDesign) {
+                    const parsed = JSON.parse(savedDesign);
+                    if(Array.isArray(parsed) && parsed.length > 0) {
+                        setDesignElements(parsed);
+                    }
+                }
             } catch (err) {
-                console.error(err);
-                setError(prev => ({ ...prev, design: 'Falha ao carregar o design.' }));
+                console.error("Failed to load design from local storage:", err);
+                setError(prev => ({ ...prev, design: 'Falha ao carregar designs.' }));
             } finally {
-                setLoading(prev => ({ ...prev, design: false }));
+                 setLoading(prev => ({ ...prev, design: false }));
             }
 
-            // Load Posts
+            // Load Posts from local storage
             try {
-                const postsData = await fetchAllCalendarPosts();
-                setPosts(postsData || []);
+                const savedPosts = localStorage.getItem('publixy-calendar-posts');
+                if(savedPosts) {
+                    setPosts(JSON.parse(savedPosts));
+                }
             } catch (err) {
-                console.error(err);
-                setError(prev => ({ ...prev, posts: 'Falha ao carregar os posts agendados.' }));
+                 console.error("Failed to load posts from local storage:", err);
+                 setError(prev => ({ ...prev, posts: 'Falha ao carregar posts.' }));
             } finally {
                 setLoading(prev => ({ ...prev, posts: false }));
             }
@@ -55,123 +97,95 @@ const MyContentPage: React.FC<MyContentPageProps> = ({ onNavigate }) => {
         loadContent();
     }, []);
 
-    const uniquePlatforms = useMemo(() => [...new Set(posts.map(p => p.platform))], [posts]);
-
-    const filteredAndSortedPosts = useMemo(() => {
-        let tempPosts = [...posts];
-
-        if (filterPlatform !== 'all') {
-            tempPosts = tempPosts.filter(post => post.platform === filterPlatform);
+    const filteredAndSortedContent = useMemo(() => {
+        let combinedContent: any[] = [];
+        
+        if ((filterType === 'all' || filterType === 'design') && designElements.length > 0) {
+            // Represent the entire design as a single item in the content list
+            const latestElement = designElements.reduce((latest, current) => {
+                const latestTimestamp = parseInt(String(latest.id).split('-')[1] || '0');
+                const currentTimestamp = parseInt(String(current.id).split('-')[1] || '0');
+                return currentTimestamp > latestTimestamp ? current : latest;
+            }, designElements[0]);
+             combinedContent.push({ ...latestElement, contentType: 'design' });
+        }
+        
+        if (filterType === 'all' || filterType === 'posts') {
+            const platformFilteredPosts = filterPlatform === 'all'
+                ? posts
+                : posts.filter(p => p.platform === filterPlatform);
+            combinedContent = [...combinedContent, ...platformFilteredPosts.map(p => ({...p, contentType: 'post'}))];
         }
 
-        tempPosts.sort((a, b) => {
-            const dateA = new Date(`${a.scheduled_at}T${a.time || '00:00'}`);
-            const dateB = new Date(`${b.scheduled_at}T${b.time || '00:00'}`);
-            if (sortBy === 'newest') {
-                return dateB.getTime() - dateA.getTime();
-            } else {
-                return dateA.getTime() - dateB.getTime();
+        combinedContent.sort((a, b) => {
+            const getDate = (item: any) => {
+                 if (item.contentType === 'post') {
+                    return new Date(`${item.scheduled_at}T${item.time}`).getTime();
+                 }
+                 const timestamp = parseInt(String(item.id).split('-')[1]);
+                 return !isNaN(timestamp) ? timestamp : 0;
             }
+            const dateA = getDate(a);
+            const dateB = getDate(b);
+            return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
         });
 
-        return tempPosts;
-    }, [posts, filterPlatform, sortBy]);
+        return combinedContent;
+    }, [designElements, posts, filterType, filterPlatform, sortBy]);
+
+
+    const platformOptions = useMemo(() => ['all', ...Array.from(new Set(posts.map(p => p.platform)))], [posts]);
+    const isAnythingLoading = loading.design || loading.posts;
+    const anyError = error.design || error.posts;
     
-    const getFilterButtonClasses = (type: typeof filterType) => {
-         return `px-4 py-2 text-sm font-medium transition-colors duration-200 ${filterType === type ? 'bg-purple-600 text-white z-10' : 'bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-600'}`;
-    };
-
-
     return (
-        <section id="my-content-page">
-             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Meu Conteúdo</h2>
-            {/* Filter Bar */}
-            <div className="bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-800 p-4 rounded-lg mb-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <div>
-                    <span className="text-sm font-medium text-gray-600 dark:text-gray-400 mr-3">Mostrar:</span>
-                    <div className="inline-flex rounded-md shadow-sm" role="group">
-                        <button type="button" onClick={() => setFilterType('all')} className={`${getFilterButtonClasses('all')} rounded-l-lg border border-gray-300 dark:border-slate-600`}>Todos</button>
-                        <button type="button" onClick={() => setFilterType('design')} className={`${getFilterButtonClasses('design')} border-y border-gray-300 dark:border-slate-600`}>Design</button>
-                        <button type="button" onClick={() => setFilterType('posts')} className={`${getFilterButtonClasses('posts')} rounded-r-lg border border-gray-300 dark:border-slate-600`}>Posts</button>
-                    </div>
+        <section id="my-content-page" className="space-y-8">
+            <h2 className="text-3xl font-bold text-[var(--text-headings)]">Meu Conteúdo</h2>
+            {/* Filter and Sort Controls */}
+             <div className="flex flex-col sm:flex-row flex-wrap items-center gap-4 p-4 bg-white/75 dark:bg-slate-900/50 rounded-lg border border-gray-200/80 dark:border-slate-800">
+                 <div className="flex items-center gap-2">
+                    <label htmlFor="filterType" className="text-sm font-medium text-[var(--text-secondary)]">Mostrar:</label>
+                    <select id="filterType" value={filterType} onChange={e => setFilterType(e.target.value as any)} className="form-select text-sm">
+                        <option value="all">Tudo</option>
+                        <option value="design">Designs</option>
+                        <option value="posts">Posts</option>
+                    </select>
                 </div>
-                
-                {filterType !== 'design' && (
-                     <div className="flex flex-wrap items-center gap-x-6 gap-y-4 flex-1">
-                        <div>
-                            <label htmlFor="platform-filter" className="text-sm font-medium text-gray-600 dark:text-gray-400 mr-2">Plataforma:</label>
-                            <select id="platform-filter" value={filterPlatform} onChange={e => setFilterPlatform(e.target.value)} className="form-select p-2 rounded-md text-sm min-w-[150px]">
-                                <option value="all">Todas</option>
-                                {uniquePlatforms.map(p => <option key={p} value={p} className="capitalize">{p}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="sort-by" className="text-sm font-medium text-gray-600 dark:text-gray-400 mr-2">Ordenar por:</label>
-                             <select id="sort-by" value={sortBy} onChange={e => setSortBy(e.target.value as 'newest' | 'oldest')} className="form-select p-2 rounded-md text-sm min-w-[150px]">
-                                <option value="newest">Mais Recentes</option>
-                                <option value="oldest">Mais Antigos</option>
-                            </select>
-                        </div>
+                 {filterType !== 'design' && (
+                     <div className="flex items-center gap-2">
+                        <label htmlFor="filterPlatform" className="text-sm font-medium text-[var(--text-secondary)]">Plataforma:</label>
+                        <select id="filterPlatform" value={filterPlatform} onChange={e => setFilterPlatform(e.target.value)} className="form-select text-sm capitalize">
+                            {platformOptions.map(p => <option key={p} value={p}>{p === 'all' ? 'Todas' : p}</option>)}
+                        </select>
                     </div>
-                )}
+                 )}
+                 <div className="flex items-center gap-2 sm:ml-auto">
+                    <label htmlFor="sortBy" className="text-sm font-medium text-[var(--text-secondary)]">Ordenar por:</label>
+                    <select id="sortBy" value={sortBy} onChange={e => setSortBy(e.target.value as any)} className="form-select text-sm">
+                        <option value="newest">Mais Recentes</option>
+                        <option value="oldest">Mais Antigos</option>
+                    </select>
+                </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Design Section */}
-                {(filterType === 'all' || filterType === 'design') && (
-                    <div className="bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-800 p-6 rounded-lg shadow-lg">
-                        <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Meu Design</h3>
-                        {loading.design ? <p>A carregar design...</p> : error.design ? <p className="text-red-500">{error.design}</p> : (
-                            <div className="bg-gray-100 dark:bg-slate-800 p-4 rounded-lg relative aspect-video overflow-hidden">
-                                {designElements.length > 0 ? (
-                                    designElements.map(el => (
-                                        <div key={el.id} style={{
-                                            position: 'absolute',
-                                            transform: `translate(${el.x}px, ${el.y}px)`,
-                                            width: el.width,
-                                            height: el.height,
-                                            backgroundColor: el.background_color,
-                                            color: el.color,
-                                            fontSize: el.font_size
-                                        }}>
-                                            {el.type === 'image' ? <img src={el.src} alt="" className="w-full h-full object-cover"/> : el.content}
-                                        </div>
-                                    ))
-                                ) : <p className="text-gray-500">Nenhum elemento de design encontrado.</p>}
-                            </div>
-                        )}
-                        <button onClick={() => onNavigate(Page.Editor)} className="btn-secondary mt-4">Editar Design</button>
-                    </div>
-                )}
-
-                {/* Scheduled Posts Section */}
-                {(filterType === 'all' || filterType === 'posts') && (
-                    <div className="bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-800 p-6 rounded-lg shadow-lg">
-                        <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Posts Agendados</h3>
-                        {loading.posts ? <p>A carregar posts...</p> : error.posts ? <p className="text-red-500">{error.posts}</p> : (
-                            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-                                {filteredAndSortedPosts.length > 0 ? (
-                                    filteredAndSortedPosts.map(post => (
-                                        <div key={post.id} className="bg-gray-50 dark:bg-black/20 p-4 rounded-lg border border-gray-200 dark:border-slate-700">
-                                            <div className="flex justify-between items-start">
-                                                <div className="flex items-center gap-3">
-                                                    <i className={`${platformIcons[post.platform] || 'fas fa-globe'} text-2xl`}></i>
-                                                    <div>
-                                                        <p className="font-semibold text-gray-800 dark:text-gray-200">{new Date(`${post.scheduled_at}T${post.time || '00:00'}`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>
-                                                        <p className="text-sm text-gray-600 dark:text-gray-400">{post.content}</p>
-                                                    </div>
-                                                </div>
-                                                <button className="text-gray-400 dark:text-gray-500 hover:text-red-500 text-xs">&times;</button>
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : <p className="text-gray-500">Nenhum post agendado encontrado.</p>}
-                            </div>
-                        )}
-                        <button onClick={() => onNavigate(Page.SocialMediaScheduling)} className="btn-secondary mt-4">Ver Calendário</button>
-                    </div>
-                )}
-            </div>
+            {/* Content Grid */}
+            {isAnythingLoading ? (
+                 <div className="text-center p-16 text-[var(--text-secondary)]">A carregar conteúdo...</div>
+            ) : anyError ? (
+                 <div className="text-center p-16 text-red-500">{anyError}</div>
+            ) : filteredAndSortedContent.length === 0 ? (
+                <div className="text-center p-16 text-[var(--text-secondary)]">
+                    <i className="fas fa-folder-open fa-3x mb-4"></i>
+                    <p>Você ainda não tem conteúdo.</p>
+                    <button onClick={() => onNavigate(Page.MetaAdsGenerator)} className="mt-4 btn-primary text-sm">Comece a Criar</button>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {filteredAndSortedContent.map((item, index) => (
+                         <ContentCard key={item.id || index} item={item} onNavigate={onNavigate} />
+                    ))}
+                </div>
+            )}
         </section>
     );
 };

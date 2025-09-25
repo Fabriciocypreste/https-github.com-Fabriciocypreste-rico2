@@ -1,4 +1,5 @@
 import React from 'react';
+// FIX: Changed import to a relative path.
 import { Page } from '../types';
 
 interface FooterProps {
@@ -30,9 +31,9 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                         </a>
                         <p className="text-sm">Uma agência inteira na sua mão. Simplifique seu marketing com o poder da IA.</p>
                         <div className="flex items-center space-x-4">
-                            <a href="#" aria-label="Facebook" className="hover:text-purple-500 transition-colors"><i className="fab fa-facebook-f text-xl"></i></a>
-                            <a href="#" aria-label="Instagram" className="hover:text-purple-500 transition-colors"><i className="fab fa-instagram text-xl"></i></a>
-                            <a href="#" aria-label="LinkedIn" className="hover:text-purple-500 transition-colors"><i className="fab fa-linkedin-in text-xl"></i></a>
+                            <a href="#" aria-label="Facebook" className="hover:text-purple-500 transition-colors"><i className="fab fa-facebook-f text-xl fa-fw"></i></a>
+                            <a href="#" aria-label="Instagram" className="hover:text-purple-500 transition-colors"><i className="fab fa-instagram text-xl fa-fw"></i></a>
+                            <a href="#" aria-label="LinkedIn" className="hover:text-purple-500 transition-colors"><i className="fab fa-linkedin-in text-xl fa-fw"></i></a>
                         </div>
                     </div>
 

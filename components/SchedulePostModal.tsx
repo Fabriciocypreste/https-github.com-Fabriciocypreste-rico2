@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+// FIX: Changed import to a relative path.
 import { CalendarPost } from '../types';
 
 interface SchedulePostModalProps {

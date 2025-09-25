@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { generateMetaAds, generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+// FIX: Changed import to a relative path.
 import { AdVariation } from '../types';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';

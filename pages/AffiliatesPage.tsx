@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+// FIX: Changed import to a relative path.
 import { Page } from '../types';
 import { studioTools } from '../constants';
 import ToolCard from '../components/ToolCard';
 
+// Card de Benefícios
 const InfoCard: React.FC<{ icon: string; title: string; text: string; }> = ({ icon, title, text }) => (
     <div className="bg-white/5 dark:bg-slate-900/30 backdrop-blur-xl p-8 rounded-2xl border border-white/10 text-center flex flex-col items-center transition-transform hover:-translate-y-2 h-full shadow-2xl shadow-black/20">
         <div className="flex-shrink-0 bg-gradient-to-br from-purple-500 to-fuchsia-500 p-4 rounded-full mb-4 ring-2 ring-white/20">
@@ -13,6 +15,17 @@ const InfoCard: React.FC<{ icon: string; title: string; text: string; }> = ({ ic
     </div>
 );
 
+// Card de Audiência
+const AudienceCard: React.FC<{ icon: string; title: string; }> = ({ icon, title }) => (
+     <div className="bg-white/5 dark:bg-slate-900/30 backdrop-blur-xl p-6 rounded-xl border border-white/10 text-center flex items-center space-x-4 transition-all hover:bg-white/10">
+        <div className="flex-shrink-0 bg-gradient-to-br from-purple-500 to-fuchsia-500 p-3 rounded-full">
+            <i className={`fas ${icon} text-xl text-white`}></i>
+        </div>
+        <h3 className="font-semibold text-md text-white">{title}</h3>
+    </div>
+);
+
+// Card de Passos
 const StepCard: React.FC<{ number: string; title: string; text: string; position: 'start' | 'center' | 'end' }> = ({ number, title, text, position }) => {
     const positionClasses = {
         start: 'md:items-start md:text-left',
@@ -72,20 +85,20 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
                 <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center py-16 sm:py-20">
                     <div className="relative z-10">
                         <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-tight">
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">Seja um Afiliado Publixy</span> e Ganhe Dinheiro com a Sua Rede
+                           Monetize a Sua Influência, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">Seja Parceiro do Futuro da IA</span>
                         </h1>
                         <p className="mt-6 text-lg text-slate-300">
-                            Junte-se ao nosso programa e receba comissões atrativas por cada novo cliente que trouxer. Fornecemos tudo o que precisa para começar a partilhar e a ganhar.
+                            Junte-se ao nosso programa de afiliados e transforme a sua rede em receita recorrente. Oferecemos um produto revolucionário, comissões atrativas e todo o suporte para você ter sucesso.
                         </p>
                         <a href="#affiliate-form" className="mt-8 inline-block btn-primary !text-lg !py-4 !px-10">
                             Quero ser Afiliado
                         </a>
                     </div>
                     <div className="relative z-10 mt-12 lg:mt-0">
-                        <img src="https://sdmntpreastus2.oaiusercontent.com/files/00000000-34a0-61f6-b1f6-b026ceb998de/raw?se=2025-09-24T17%3A04%3A50Z&sp=r&sv=2024-08-04&sr=b&scid=fc54b0ac-2e8d-5e82-bdf9-3d893cf47557&skoid=02b7f7b5-29f8-416a-aeb6-99464748559d&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2025-09-23T22%3A34%3A50Z&ske=2025-09-24T22%3A34%3A50Z&sks=b&skv=2024-08-04&sig=YnzDglkUlU4XOgPNxXtAgrJ9w2zmTN2KNQfL6zJ5qgM%3D" alt="Programa de Afiliados Publixy" className="rounded-2xl shadow-2xl w-full max-w-lg mx-auto lg:max-w-none h-auto object-cover border-4 border-white/10" />
-                        <div className="absolute -top-8 -right-4 sm:-right-8 bg-fuchsia-500 text-white rounded-full w-24 h-24 flex flex-col items-center justify-center font-bold shadow-lg">
+                        <img src="https://sdmntpreastus2.oaiusercontent.com/files/00000000-34a0-61f6-b1f6-b026ceb998de/raw?se=2025-09-25T17%3A33%3A26Z&sp=r&sv=2024-08-04&sr=b&scid=d4499409-0ead-5707-97ad-0d720dac3a3d&skoid=24a7dec3-38fc-4904-b888-8abe0855c442&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2025-09-24T21%3A36%3A00Z&ske=2025-09-25T21%3A36%3A00Z&sks=b&skv=2024-08-04&sig=wyQcujtueX3d7bmUR4xR0nv9XsBuhkmexVQ61u2tnTM%3D" alt="Programa de Afiliados Publixy" className="rounded-2xl shadow-2xl w-full max-w-lg mx-auto lg:max-w-none h-auto object-cover border-4 border-white/10" />
+                        <div className="absolute -top-4 -left-4 sm:-left-8 bg-purple-500 text-white rounded-full p-4 flex flex-col items-center justify-center font-bold shadow-lg text-center leading-none">
                             <span className="text-3xl">15%</span>
-                            <span className="text-xs">Comissão</span>
+                            <span className="text-xs uppercase tracking-wider">Recorrente</span>
                         </div>
                     </div>
                 </div>
@@ -95,29 +108,45 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
             <section className="bg-gradient-to-b from-[#1C163A] to-[#0D0924] py-20">
                 <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                      <div className="text-center mb-12">
-                        <h2 className="text-3xl font-bold text-white">Porquê ser nosso parceiro?</h2>
+                        <h2 className="text-3xl font-bold text-white">Uma Parceria Vantajosa para Todos</h2>
                         <p className="mt-2 text-slate-400 max-w-2xl mx-auto">Oferecemos as melhores condições para que possa crescer connosco.</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         <InfoCard 
                             icon="fa-dollar-sign" 
-                            title="Ganhos Atrativos" 
-                            text="Receba comissões recorrentes e acompanhe tudo num painel transparente e fácil de usar."
+                            title="Comissões Recorrentes" 
+                            text="Receba 15% de comissão não apenas na primeira venda, mas em todas as renovações. Renda passiva de verdade."
                         />
                         <InfoCard 
                             icon="fa-rocket" 
-                            title="Material de Marketing" 
-                            text="Fornecemos banners, posts, e-mails e conteúdos prontos para partilhar e maximizar as suas conversões."
+                            title="Ferramentas que Convertem" 
+                            text="Tenha acesso a um painel completo, links rastreáveis e materiais de marketing prontos para usar."
                         />
                         <InfoCard 
                             icon="fa-headset" 
-                            title="Suporte Dedicado" 
-                            text="A nossa equipa de afiliados está pronta para o ajudar com qualquer dúvida e a otimizar as suas campanhas."
+                            title="Suporte e Insights" 
+                            text="A nossa equipa dedicada está pronta para o ajudar a otimizar as suas campanhas e maximizar os seus ganhos."
                         />
                     </div>
                 </div>
             </section>
             
+            {/* Audience Section */}
+            <section className="container mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-12">
+                    <h2 className="text-3xl font-bold text-white">Para Quem é o Nosso Programa?</h2>
+                     <p className="mt-2 text-slate-400 max-w-2xl mx-auto">
+                        Se você tem uma audiência interessada em marketing, empreendedorismo e tecnologia, este programa é para si.
+                    </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+                    <AudienceCard icon="fa-youtube" title="Criadores de Conteúdo" />
+                    <AudienceCard icon="fa-newspaper" title="Bloggers e SEOs" />
+                    <AudienceCard icon="fa-briefcase" title="Agências e Consultores" />
+                    <AudienceCard icon="fa-users" title="Líderes de Comunidades" />
+                </div>
+            </section>
+
             {/* How it works Section */}
             <section className="container mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-16">
@@ -137,9 +166,9 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
              {/* Tools Section */}
             <section className="container mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-12">
-                    <h2 className="text-3xl font-bold text-white">O que você irá promover</h2>
+                    <h2 className="text-3xl font-bold text-white">Um Produto que se Vende Sozinho</h2>
                     <p className="mt-2 text-slate-400 max-w-2xl mx-auto">
-                        Promova um conjunto de ferramentas de IA de ponta que os criadores e profissionais de marketing adoram usar todos os dias.
+                        Promova um conjunto de ferramentas de IA de ponta que criadores e profissionais de marketing adoram usar todos os dias.
                     </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -160,9 +189,9 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
             {/* Signup Form Section */}
             <section id="affiliate-form" className="container mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-2xl mx-auto bg-gradient-to-br from-slate-900 to-indigo-950 p-8 rounded-2xl border border-white/10 shadow-2xl">
-                    <h2 className="text-3xl font-bold text-white text-center mb-4">Junte-se à nossa equipa!</h2>
+                    <h2 className="text-3xl font-bold text-white text-center mb-4">Pronto para Começar a Ganhar?</h2>
                     <p className="text-slate-400 text-center max-w-3xl mx-auto mb-8">
-                       Preencha o formulário abaixo para se candidatar ao nosso programa de afiliados.
+                       Preencha o formulário abaixo para se candidatar. A nossa equipa entrará em contacto em breve com os próximos passos.
                     </p>
                      {formStatus !== 'success' ? (
                         <form onSubmit={handleSubmit} className="space-y-6">

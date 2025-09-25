@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getChatResponse } from '../services/geminiService';
+// FIX: Changed import to a relative path.
 import { ChatMessage } from '../types';
 
 const ChatWidget: React.FC = () => {

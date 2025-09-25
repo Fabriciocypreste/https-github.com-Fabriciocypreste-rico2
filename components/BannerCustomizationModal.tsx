@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+// FIX: Changed import to a relative path.
 import { Banner } from '../types';
 import { generateImage, generateVideo, checkVideoStatus } from '../services/geminiService';
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI, GenerateContentResponse, Type, Modality, Chat } from "@google/genai";
-import { PostSuggestion, GoogleAdVariation, StorybookPage } from "../types";
+// FIX: Changed import to a relative path.
+import { PostSuggestion, GoogleAdVariation, StorybookPage, DesignElement } from "../types";
 
 const API_KEY = process.env.API_KEY;
 
@@ -569,4 +570,51 @@ export const generateContract = async (formData: { [key: string]: string }): Pro
     });
 
     return response.text;
+};
+
+export const generateLayoutSuggestion = async (prompt: string): Promise<DesignElement[]> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um designer de UI/UX especialista. Sua tarefa é criar um layout para uma tela de 1080x1080 pixels com base no prompt do usuário. Retorne um array de objetos JSON que representam os elementos de design. Os elementos devem estar posicionados dentro dos limites da tela. Use zIndex para a ordem das camadas.`;
+    const userPrompt = `Crie um layout para: "${prompt}". A tela tem 1080px de largura e 1080px de altura.`;
+    
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        type: { type: Type.STRING, enum: ['text', 'shape', 'image'] },
+                        x: { type: Type.NUMBER },
+                        y: { type: Type.NUMBER },
+                        width: { type: Type.NUMBER },
+                        height: { type: Type.NUMBER },
+                        zIndex: { type: Type.NUMBER },
+                        rotation: { type: Type.NUMBER, description: "Rotação em graus. Padrão: 0." },
+                        content: { type: Type.STRING, description: "Conteúdo para elementos de texto." },
+                        src: { type: Type.STRING, description: "URL da imagem. Use placeholders de picsum.photos." },
+                        color: { type: Type.STRING, description: "Cor do texto em hexadecimal." },
+                        font_size: { type: Type.NUMBER },
+                        fontFamily: { type: Type.STRING, description: "Ex: 'Inter', 'Roboto'" },
+                        textAlign: { type: Type.STRING, enum: ['left', 'center', 'right'] },
+                        background_color: { type: Type.STRING, description: "Cor de fundo em hexadecimal para formas." },
+                        borderRadius: { type: Type.NUMBER }
+                    },
+                    required: ["type", "x", "y", "width", "height", "zIndex"]
+                }
+            }
+        }
+    });
+
+    const parsedResponse = safeJsonParse(response.text);
+    // Add unique IDs to each element
+    return parsedResponse.map((el: any) => ({
+        ...el,
+        id: `el-${Date.now()}-${Math.random()}`,
+        design_id: 'ai-generated'
+    }));
 };

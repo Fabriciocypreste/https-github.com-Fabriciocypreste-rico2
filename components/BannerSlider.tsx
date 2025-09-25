@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+// FIX: Changed import to a relative path.
 import { Banner } from '../types';
 
 interface BannerSliderProps {

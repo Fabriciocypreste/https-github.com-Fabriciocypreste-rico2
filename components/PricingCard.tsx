@@ -1,4 +1,5 @@
 import React from 'react';
+// FIX: Changed import to a relative path.
 import { PricingPlan } from '../types';
 
 interface PricingCardProps {

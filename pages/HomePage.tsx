@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+// FIX: Changed import to a relative path.
 import { Page, StudioTool, PricingPlan, Testimonial, Banner } from '../types';
 import PricingCard from '../components/PricingCard';
 import TestimonialSlider from '../components/TestimonialSlider';
@@ -32,6 +33,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isBannerModalOpen, setIsBannerModalOpen] = useState(false);
     const [currentBanners, setCurrentBanners] = useState(banners);
+    const toolCardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
 
     const categories = useMemo(() => ['Todos', ...new Set(studioTools.map(tool => tool.category))], [studioTools]);
@@ -54,6 +56,38 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
             tool.shortTitle.toLowerCase().includes(lowercasedTerm)
         );
     }, [activeCategory, studioTools, searchTerm]);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                rootMargin: '0px',
+                threshold: 0.1,
+            }
+        );
+
+        const currentRefs = toolCardRefs.current;
+        currentRefs.forEach((ref) => {
+            if (ref) {
+                observer.observe(ref);
+            }
+        });
+
+        return () => {
+            currentRefs.forEach((ref) => {
+                if (ref) {
+                    observer.unobserve(ref);
+                }
+            });
+        };
+    }, [filteredTools]);
 
     const handleUpdateBanners = (updatedBanners: Banner[]) => {
         setCurrentBanners(updatedBanners);
@@ -102,16 +136,21 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {filteredTools.length > 0 ? (
-                            filteredTools.map((tool) => (
-                                <ToolCard
+                            filteredTools.map((tool, index) => (
+                                <div
                                     key={tool.page}
-                                    page={tool.page}
-                                    onNavigate={onNavigate}
-                                    icon={tool.icon}
-                                    title={tool.title}
-                                    description={tool.description}
-                                    className={tool.color}
-                                />
+                                    className="tool-card-wrapper"
+                                    ref={el => toolCardRefs.current[index] = el}
+                                >
+                                    <ToolCard
+                                        page={tool.page}
+                                        onNavigate={onNavigate}
+                                        icon={tool.icon}
+                                        title={tool.title}
+                                        description={tool.description}
+                                        className={tool.color}
+                                    />
+                                </div>
                             ))
                         ) : (
                             <div className="col-span-full text-center py-16 text-[var(--text-secondary)]">

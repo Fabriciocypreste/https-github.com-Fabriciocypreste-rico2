@@ -18,7 +18,7 @@ const ToolIconsBar: React.FC<ToolIconsBarProps> = ({ tools, onNavigate }) => {
                             className="flex flex-col items-center justify-start text-center space-y-2 cursor-pointer group flex-shrink-0 w-20"
                             title={tool.title}
                         >
-                            <div className={`w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl shadow-md transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg ${tool.color || 'bg-purple-500'}`}>
+                            <div className={`w-16 h-16 rounded-full flex items-center justify-center shadow-md transition-all duration-300 group-hover:shadow-lg text-white text-3xl ${tool.color || 'bg-purple-500'}`}>
                                 <i className={tool.icon}></i>
                             </div>
                             <p className="text-xs text-gray-700 dark:text-gray-300 font-medium h-8">{tool.shortTitle}</p>
@@ -34,7 +34,7 @@ const ToolIconsBar: React.FC<ToolIconsBarProps> = ({ tools, onNavigate }) => {
                         className="flex flex-col items-center justify-start text-center space-y-2 cursor-pointer group flex-shrink-0 w-20"
                         title="Ver Mais"
                     >
-                         <div className="w-16 h-16 rounded-full flex items-center justify-center bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-gray-300 text-2xl shadow-md transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg">
+                         <div className="w-16 h-16 rounded-full flex items-center justify-center bg-gray-200 dark:bg-slate-800 shadow-md transition-all duration-300 group-hover:shadow-lg text-gray-600 dark:text-gray-300 text-3xl">
                             <i className="fas fa-ellipsis-h"></i>
                         </div>
                         <p className="text-xs text-gray-700 dark:text-gray-300 font-medium h-8">Mais</p>

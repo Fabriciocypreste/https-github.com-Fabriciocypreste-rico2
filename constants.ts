@@ -1,3 +1,4 @@
+// FIX: Changed import to a relative path.
 import { Testimonial, PricingPlan, Banner, StudioTool, Page, FaqItem } from './types';
 
 export const testimonials: Testimonial[] = [

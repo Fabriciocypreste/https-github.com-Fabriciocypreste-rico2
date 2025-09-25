@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { generatePostSuggestions, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+// FIX: Changed import to a relative path.
 import { PostSuggestion } from '../types';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';

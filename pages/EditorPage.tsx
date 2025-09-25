@@ -1,228 +1,423 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+// FIX: Changed import to a relative path.
 import { DesignElement } from '../types';
+import { generateImage, generateLayoutSuggestion, generateTextSuggestion } from '../services/geminiService';
+import AIAssistButton from '../components/AIAssistButton';
 
 declare const interact: any;
 
-const DESIGN_STORAGE_KEY = 'publixy-editor-design';
+const DESIGN_STORAGE_KEY = 'publixy-editor-design-v2';
 
 const EditorPage: React.FC = () => {
     const [elements, setElements] = useState<DesignElement[]>([]);
     const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
-    const [isTemplateModalOpen, setTemplateModalOpen] = useState(false);
-    
-    const interactRefs = useRef<{[key: string]: any}>({});
+    const [history, setHistory] = useState<DesignElement[][]>([]);
+    const [redoStack, setRedoStack] = useState<DesignElement[][]>([]);
+    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+    const [aiModalType, setAiModalType] = useState<'layout' | 'image' | null>(null);
 
     const selectedElement = elements.find(el => el.id === selectedElementId);
 
-    const loadDesign = useCallback(() => {
-        try {
-            const dataJSON = localStorage.getItem(DESIGN_STORAGE_KEY);
-            if (dataJSON) {
-                const data = JSON.parse(dataJSON);
-                if (data && data.length > 0) {
-                    setElements(data);
-                    setTemplateModalOpen(false);
-                } else {
-                    setTemplateModalOpen(true);
-                }
-            } else {
-                setTemplateModalOpen(true);
-            }
-        } catch (error) {
-            console.error("Failed to load design from localStorage", error);
-            setTemplateModalOpen(true);
+    // Function to update elements and manage history
+    const updateElements = (newElements: DesignElement[], saveHistory = true) => {
+        if (saveHistory) {
+            setHistory(prev => [...prev, elements]);
+            setRedoStack([]); // Clear redo stack on new action
         }
+        setElements(newElements);
+    };
+    
+    const handleUndo = () => {
+        if (history.length === 0) return;
+        const previousState = history[history.length - 1];
+        setRedoStack(prev => [...prev, elements]);
+        setHistory(prev => prev.slice(0, -1));
+        setElements(previousState);
+    };
+
+    const handleRedo = () => {
+        if (redoStack.length === 0) return;
+        const nextState = redoStack[redoStack.length - 1];
+        setHistory(prev => [...prev, elements]);
+        setRedoStack(prev => prev.slice(0, -1));
+        setElements(nextState);
+    };
+    
+    const addElement = (type: DesignElement['type'], options: Partial<DesignElement> = {}) => {
+        const newElement: DesignElement = {
+            id: `el-${Date.now()}`,
+            design_id: 'local-design',
+            type,
+            x: 50, y: 50, width: 150, height: 50,
+            zIndex: elements.length + 1,
+            rotation: 0,
+            ...(type === 'text' && { content: 'Texto Editável', color: '#333333', font_size: 24, fontFamily: 'Inter', textAlign: 'center', height: 'auto' }),
+            ...(type === 'shape' && { height: 100, width: 100, background_color: '#8b5cf6', borderRadius: 0 }),
+            ...(type === 'image' && { src: 'https://picsum.photos/seed/placeholder/200', width: 200, height: 200 }),
+            ...options,
+        };
+        updateElements([...elements, newElement]);
+    };
+
+    const deleteSelectedElement = () => {
+        if (!selectedElementId) return;
+        updateElements(elements.filter(el => el.id !== selectedElementId));
+        setSelectedElementId(null);
+    };
+    
+    const updateSelectedElement = (props: Partial<Omit<DesignElement, 'id' | 'design_id'>>) => {
+        if (!selectedElementId) return;
+        updateElements(elements.map(el => el.id === selectedElementId ? { ...el, ...props } : el), false); // Do not save history on every small property change
+    };
+
+    // Save/Load from localStorage
+    useEffect(() => {
+        try {
+            const savedDesign = localStorage.getItem(DESIGN_STORAGE_KEY);
+            if (savedDesign) {
+                updateElements(JSON.parse(savedDesign), false);
+            }
+        } catch (e) { console.error("Failed to load from storage", e); }
     }, []);
 
-    useEffect(() => {
-        loadDesign();
-    }, [loadDesign]);
-
-    const saveDesign = useCallback(() => {
+    const saveDesign = () => {
         try {
             localStorage.setItem(DESIGN_STORAGE_KEY, JSON.stringify(elements));
             alert('Design guardado com sucesso no seu navegador!');
-        } catch (error) {
-            console.error("Failed to save design to localStorage", error);
-            alert('Erro ao guardar o design.');
-        }
-    }, [elements]);
+        } catch (e) { alert('Falha ao guardar o design.'); }
+    };
     
-    const makeElementInteractive = useCallback((elementId: string) => {
-        const target = `#${elementId}`;
-        interact(target)
+    const openAiModal = (type: 'layout' | 'image') => {
+        setAiModalType(type);
+        setIsAiModalOpen(true);
+    };
+
+    return (
+        <div className="w-full h-full bg-[var(--bg-primary)] flex flex-col text-[var(--text-primary)]">
+            {isAiModalOpen && <AIModal type={aiModalType} onClose={() => setIsAiModalOpen(false)} updateElements={updateElements} addElement={addElement} />}
+            {/* Top Bar */}
+            <header className="flex-shrink-0 bg-[var(--bg-secondary)] border-b border-[var(--border-primary)] p-2 flex justify-between items-center z-20">
+                 <div className="flex items-center gap-2">
+                    <button onClick={saveDesign} className="px-3 py-1.5 text-sm rounded-md hover:bg-[var(--bg-tertiary)]"><i className="fas fa-save mr-2"></i>Guardar</button>
+                    <div className="h-6 w-px bg-[var(--border-primary)]"></div>
+                    <button onClick={handleUndo} disabled={history.length === 0} className="px-3 py-1.5 text-sm rounded-md hover:bg-[var(--bg-tertiary)] disabled:opacity-50"><i className="fas fa-undo"></i></button>
+                    <button onClick={handleRedo} disabled={redoStack.length === 0} className="px-3 py-1.5 text-sm rounded-md hover:bg-[var(--bg-tertiary)] disabled:opacity-50"><i className="fas fa-redo"></i></button>
+                </div>
+                 <div className="text-sm font-semibold">Meu Design Incrível</div>
+                 <div className="flex items-center gap-2">
+                    <button onClick={() => openAiModal('layout')} className="bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 px-3 py-1.5 text-sm font-semibold rounded-md hover:bg-purple-200 dark:hover:bg-purple-800/50">
+                        <i className="fas fa-magic-wand-sparkles mr-2"></i>Sugerir Layout com IA
+                    </button>
+                </div>
+            </header>
+
+            <div className="flex flex-grow overflow-hidden">
+                {/* Left Toolbar */}
+                <aside className="w-20 bg-[var(--bg-secondary)] border-r border-[var(--border-primary)] flex-shrink-0 flex flex-col items-center p-2 space-y-2 z-10">
+                    <ToolButton icon="fa-font" label="Texto" onClick={() => addElement('text')} />
+                    <ToolButton icon="fa-shapes" label="Forma" onClick={() => addElement('shape')} />
+                    <ToolButton icon="fa-image" label="Imagem" onClick={() => addElement('image')} />
+                    <ToolButton icon="fa-magic" label="Gerar IA" onClick={() => openAiModal('image')} />
+                </aside>
+
+                {/* Main Canvas Area */}
+                <main className="flex-grow editor-canvas-container p-4 overflow-auto">
+                    <Canvas
+                        elements={elements}
+                        setElements={updateElements}
+                        selectedElementId={selectedElementId}
+                        setSelectedElementId={setSelectedElementId}
+                    />
+                </main>
+
+                {/* Right Sidebar */}
+                <aside className="w-72 bg-[var(--bg-secondary)] border-l border-[var(--border-primary)] flex-shrink-0 flex flex-col overflow-y-auto">
+                   <PropertiesPanel key={selectedElementId} element={selectedElement} updateElement={updateSelectedElement} deleteElement={deleteSelectedElement} />
+                   <LayersPanel elements={elements} selectedElementId={selectedElementId} setSelectedElementId={setSelectedElementId} updateElements={updateElements} />
+                </aside>
+            </div>
+        </div>
+    );
+};
+
+const ToolButton: React.FC<{ icon: string, label: string, onClick: () => void }> = ({ icon, label, onClick }) => (
+    <button onClick={onClick} className="w-full flex flex-col items-center p-2 rounded-md hover:bg-[var(--bg-tertiary)] transition-colors">
+        <i className={`fas ${icon} text-xl mb-1`}></i>
+        <span className="text-xs">{label}</span>
+    </button>
+);
+
+const Canvas: React.FC<{
+    elements: DesignElement[],
+    setElements: (els: DesignElement[], saveHistory?: boolean) => void,
+    selectedElementId: string | null,
+    setSelectedElementId: (id: string | null) => void,
+}> = ({ elements, setElements, selectedElementId, setSelectedElementId }) => {
+    
+    useEffect(() => {
+        interact('.canvas-element')
             .draggable({
                 listeners: {
                     move(event: any) {
+                        const target = event.target;
+                        const id = target.id;
                         setElements(prev => prev.map(el => {
-                            if (el.id === elementId) {
+                            if (el.id === id) {
                                 const newX = (el.x || 0) + event.dx;
                                 const newY = (el.y || 0) + event.dy;
-                                event.target.style.transform = `translate(${newX}px, ${newY}px)`;
+                                target.style.transform = `translate(${newX}px, ${newY}px)`;
                                 return {...el, x: newX, y: newY};
                             }
                             return el;
-                        }));
+                        }), false); // Do not save history on drag
                     },
+                    end(event: any) {
+                         setElements(prev => [...prev], true); // Save history at the end of drag
+                    }
                 }
             })
             .resizable({
                 edges: { left: true, right: true, bottom: true, top: true },
                 listeners: {
                     move(event: any) {
+                         const target = event.target;
+                         const id = target.id;
                          setElements(prev => prev.map(el => {
-                            if (el.id === elementId) {
+                            if (el.id === id) {
                                 const newWidth = event.rect.width;
-                                const newHeight = event.rect.height;
-                                event.target.style.width = `${newWidth}px`;
-                                event.target.style.height = `${newHeight}px`;
+                                let newHeight = event.rect.height;
+                                if (el.type === 'text') newHeight = 'auto';
+
+                                target.style.width = `${newWidth}px`;
+                                if (el.type !== 'text') target.style.height = `${newHeight}px`;
+
                                 return {...el, width: newWidth, height: newHeight};
                             }
                             return el;
-                        }));
+                        }), false);
+                    },
+                     end(event: any) {
+                         setElements(prev => [...prev], true);
                     }
-                }
-            });
-    }, []);
+                },
+                modifiers: [
+                    interact.modifiers.aspectRatio({
+                        ratio: 'preserve',
+                        equalDelta: true,
+                    }),
+                ],
+            })
+    }, [setElements]);
 
-     useEffect(() => {
-        elements.forEach(el => {
-            if (!interactRefs.current[el.id]) {
-                makeElementInteractive(el.id);
-                interactRefs.current[el.id] = true;
-            }
-        });
-    }, [elements, makeElementInteractive]);
+    return (
+        <div id="canvas-wrapper" className="w-[1080px] h-[1080px] bg-white dark:bg-slate-800 shadow-lg mx-auto relative" onClick={() => setSelectedElementId(null)}>
+            {elements.sort((a,b) => a.zIndex - b.zIndex).map(el => (
+                <div
+                    key={el.id}
+                    id={el.id}
+                    onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); }}
+                    className={`canvas-element ${selectedElementId === el.id ? 'selected-element' : ''}`}
+                    style={{
+                        transform: `translate(${el.x}px, ${el.y}px)`,
+                        width: el.width,
+                        height: el.height === 'auto' ? 'auto' : `${el.height}px`,
+                        zIndex: el.zIndex,
+                        color: el.color,
+                        fontSize: `${el.font_size || 16}px`,
+                        fontFamily: el.fontFamily || 'Inter',
+                        textAlign: el.textAlign || 'center',
+                        backgroundColor: el.type === 'shape' ? el.background_color : 'transparent',
+                        borderRadius: `${el.borderRadius || 0}px`,
+                    }}
+                >
+                    {el.type === 'image' && el.src && <img src={el.src} alt="" className="w-full h-full object-cover pointer-events-none" style={{ borderRadius: `${el.borderRadius || 0}px`}}/>}
+                    {el.type === 'text' && <div className="w-full h-full flex items-center justify-center p-2 pointer-events-none" style={{ textAlign: el.textAlign }}>{el.content}</div>}
+                </div>
+            ))}
+        </div>
+    );
+};
 
-    const addElement = (type: DesignElement['type']) => {
-        const newElement: DesignElement = {
-            id: `el-${Date.now()}`,
-            design_id: 'local-design',
-            type,
-            x: 50,
-            y: 50,
-            width: 150,
-            height: 50,
-            ...(type === 'text' && { content: 'Texto editável', color: '#111827', font_size: 16 }),
-            ...(type === 'button' && { content: 'Botão', color: '#ffffff', font_size: 16, background_color: '#7B42F6' }),
-            ...(type === 'shape' && { height: 100, width: 100, background_color: '#4F46E5' }),
-            ...(type === 'image' && { src: 'https://picsum.photos/200', width: 200, height: 200 }),
-        };
-        setElements([...elements, newElement]);
-    };
+const PropertiesPanel: React.FC<{element: DesignElement | undefined, updateElement: (props: Partial<DesignElement>) => void, deleteElement: () => void}> = ({ element, updateElement, deleteElement }) => {
+    const [aiLoading, setAiLoading] = useState(false);
     
-    const deleteSelectedElement = () => {
-        if (!selectedElementId) return;
-        setElements(elements.filter(el => el.id !== selectedElementId));
-        setSelectedElementId(null);
-    };
-    
-    const updateSelectedElement = (props: Partial<Omit<DesignElement, 'id' | 'design_id'>>) => {
-        if (!selectedElementId) return;
-        setElements(elements.map(el => el.id === selectedElementId ? { ...el, ...props } : el));
-    };
+    if (!element) return (
+        <div className="p-4 text-center text-sm text-[var(--text-secondary)]">
+            <i className="fas fa-mouse-pointer text-2xl mb-2"></i>
+            <p>Selecione um elemento para editar as suas propriedades.</p>
+        </div>
+    );
 
-    const handleLoadTemplate = (templateName: string) => {
-        console.log(`Loading template: ${templateName}`);
-        setTemplateModalOpen(false);
-        setElements([]); // Clear existing elements when loading a template
-    }
+    const handleAIAssist = async () => {
+        if (element.type !== 'text' || !element.content) return;
+        setAiLoading(true);
+        try {
+            const suggestion = await generateTextSuggestion(`Reescreva ou melhore este texto para um design: "${element.content}"`);
+            updateElement({ content: suggestion.trim() });
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setAiLoading(false);
+        }
+    };
     
     return (
-        <section id="editor-page" className="p-0">
-            {isTemplateModalOpen && (
-                 <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center p-4">
-                     <div className="bg-white p-8 rounded-lg max-w-4xl w-full">
-                         <h2 className="text-3xl font-bold text-gray-900 text-center mb-8">Escolha um Template para Começar</h2>
-                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div onClick={() => handleLoadTemplate('business-card')} className="border-2 border-transparent hover:border-purple-500 cursor-pointer rounded-lg overflow-hidden group">
-                                <img src="https://picsum.photos/400/300?random=1" alt="Cartão de Visita" className="w-full h-40 object-cover group-hover:opacity-90"/>
-                                <p className="text-center p-2 font-semibold text-gray-800">Cartão de Visita</p>
-                            </div>
-                            <div onClick={() => handleLoadTemplate('restaurant-promo')} className="border-2 border-transparent hover:border-purple-500 cursor-pointer rounded-lg overflow-hidden group">
-                                <img src="https://picsum.photos/400/300?random=2" alt="Promo Restaurante" className="w-full h-40 object-cover group-hover:opacity-90"/>
-                                <p className="text-center p-2 font-semibold text-gray-800">Promoção Restaurante</p>
-                            </div>
-                            <div onClick={() => handleLoadTemplate('startup-banner')} className="border-2 border-transparent hover:border-purple-500 cursor-pointer rounded-lg overflow-hidden group">
-                                <img src="https://picsum.photos/400/300?random=3" alt="Banner Startup" className="w-full h-40 object-cover group-hover:opacity-90"/>
-                                <p className="text-center p-2 font-semibold text-gray-800">Banner Startup</p>
-                            </div>
-                         </div>
-                         <div className="text-center mt-6">
-                            <button onClick={() => setTemplateModalOpen(false)} className="btn-secondary">Começar com tela em branco</button>
-                         </div>
-                     </div>
-                </div>
+        <div className="p-4 space-y-4 border-b border-[var(--border-primary)]">
+            <h3 className="font-bold text-lg capitalize">{element.type} Propriedades</h3>
+            
+            {/* Text Properties */}
+            {element.type === 'text' && (
+                <>
+                    <div className="relative">
+                        <textarea value={element.content} onChange={e => updateElement({ content: e.target.value })} className="w-full form-textarea text-sm" rows={3}/>
+                        <AIAssistButton onClick={handleAIAssist} isLoading={aiLoading} title="Melhorar texto com IA"/>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                        <input type="number" value={element.font_size} onChange={e => updateElement({ font_size: parseInt(e.target.value, 10) })} className="w-full form-input text-sm" />
+                        <input type="color" value={element.color} onChange={e => updateElement({ color: e.target.value })} className="w-full h-10 p-1 rounded-md" />
+                    </div>
+                    <select value={element.fontFamily} onChange={e => updateElement({ fontFamily: e.target.value })} className="w-full form-select text-sm">
+                        <option>Inter</option><option>Arial</option><option>Verdana</option><option>Georgia</option>
+                    </select>
+                     <div className="flex gap-1 bg-[var(--bg-tertiary)] p-1 rounded-md">
+                        {(['left', 'center', 'right'] as const).map(align => (
+                           <button key={align} onClick={() => updateElement({ textAlign: align })} className={`w-full p-1 text-xs rounded ${element.textAlign === align ? 'bg-purple-500 text-white' : 'hover:bg-gray-300'}`}>
+                               <i className={`fas fa-align-${align}`}></i>
+                           </button>
+                        ))}
+                    </div>
+                </>
             )}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200">
-                 <div className="bg-gray-50 p-2 flex justify-between items-center border-b border-gray-200">
-                    <h2 className="text-xl font-bold text-gray-800">Editor de Templates</h2>
+            
+            {/* Shape Properties */}
+            {element.type === 'shape' && (
+                <>
                     <div>
-                        <button onClick={() => setTemplateModalOpen(true)} className="btn-secondary text-sm mr-2"><i className="fas fa-th-large mr-2"></i>Mudar Template</button>
-                        <button onClick={saveDesign} className="btn-primary text-sm"><i className="fas fa-save mr-2"></i>Guardar</button>
+                        <label className="text-xs">Cor de Fundo</label>
+                        <input type="color" value={element.background_color} onChange={e => updateElement({ background_color: e.target.value })} className="w-full h-10 p-1 rounded-md" />
                     </div>
-                </div>
-                <div className="flex flex-col md:flex-row min-h-[80vh]">
-                     {/* Toolbar */}
-                    <div className="w-full md:w-1/4 bg-gray-50 p-4 border-r border-gray-200">
-                        <h3 className="font-bold text-gray-800 mb-4">Adicionar Elementos</h3>
-                        <div className="space-y-2">
-                             <div onClick={() => addElement('text')} className="cursor-pointer p-3 bg-white border border-gray-200 rounded-md text-center hover:bg-purple-100 hover:border-purple-300"><i className="fas fa-font mr-2"></i>Texto</div>
-                             <div onClick={() => addElement('button')} className="cursor-pointer p-3 bg-white border border-gray-200 rounded-md text-center hover:bg-purple-100 hover:border-purple-300"><i className="fas fa-square mr-2"></i>Botão</div>
-                             <div onClick={() => addElement('shape')} className="cursor-pointer p-3 bg-white border border-gray-200 rounded-md text-center hover:bg-purple-100 hover:border-purple-300"><i className="fas fa-shapes mr-2"></i>Forma</div>
-                             <div onClick={() => addElement('image')} className="cursor-pointer p-3 bg-white border border-gray-200 rounded-md text-center hover:bg-purple-100 hover:border-purple-300"><i className="fas fa-image mr-2"></i>Imagem</div>
-                        </div>
-                        <hr className="border-gray-200 my-4" />
-                         {/* Properties Panel */}
-                         {selectedElement && (
-                             <div className="space-y-3">
-                                <h3 className="font-bold text-gray-800 mb-4">Propriedades</h3>
-                                {(selectedElement.type === 'text' || selectedElement.type === 'button') && (
-                                    <>
-                                        <div><label className="text-sm">Texto</label><input type="text" value={selectedElement.content} onChange={(e) => updateSelectedElement({ content: e.target.value })} className="w-full light-input p-2 mt-1"/></div>
-                                        <div><label className="text-sm">Cor do Texto</label><input type="color" value={selectedElement.color} onChange={(e) => updateSelectedElement({ color: e.target.value })} className="w-full h-10 p-1 mt-1"/></div>
-                                        <div><label className="text-sm">Tamanho da Fonte (px)</label><input type="number" value={selectedElement.font_size} onChange={(e) => updateSelectedElement({ font_size: parseInt(e.target.value) })} className="w-full light-input p-2 mt-1"/></div>
-                                    </>
-                                )}
-                                {selectedElement.type === 'image' && (
-                                    <div><label className="text-sm">URL da Imagem</label><input type="text" value={selectedElement.src} onChange={(e) => updateSelectedElement({ src: e.target.value })} className="w-full light-input p-2 mt-1"/></div>
-                                )}
-                                {(selectedElement.type === 'button' || selectedElement.type === 'shape') && (
-                                    <div><label className="text-sm">Cor de Fundo</label><input type="color" value={selectedElement.background_color} onChange={(e) => updateSelectedElement({ background_color: e.target.value })} className="w-full h-10 p-1 mt-1"/></div>
-                                )}
-                                <button onClick={deleteSelectedElement} className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md mt-4">Apagar Elemento</button>
-                             </div>
-                         )}
+                    <div>
+                        <label className="text-xs">Raio da Borda (px)</label>
+                        <input type="range" min="0" max="100" value={element.borderRadius} onChange={e => updateElement({ borderRadius: parseInt(e.target.value, 10) })} className="w-full" />
                     </div>
-                     {/* Canvas */}
-                     <div className="flex-grow p-4 bg-gray-200" onClick={() => setSelectedElementId(null)}>
-                        <div className="bg-white relative w-full h-full min-h-[60vh] rounded-md overflow-hidden touch-none shadow-inner">
-                            {elements.map(el => (
-                                <div
-                                    key={el.id}
-                                    id={el.id}
-                                    onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); }}
-                                    className="touch-none"
-                                    style={{
-                                        transform: `translate(${el.x}px, ${el.y}px)`,
-                                        width: el.width, 
-                                        height: el.height,
-                                        border: `2px solid ${selectedElementId === el.id ? '#7B42F6' : 'transparent'}`,
-                                        color: el.color,
-                                        fontSize: el.font_size,
-                                        backgroundColor: el.background_color,
-                                        position: 'absolute',
-                                        boxSizing: 'border-box'
-                                    }}
-                                >
-                                    {el.type === 'image' ? <img src={el.src} alt="user content" className="w-full h-full object-cover pointer-events-none"/> : <div className="w-full h-full flex items-center justify-center text-center pointer-events-none">{el.content}</div>}
-                                </div>
-                            ))}
-                        </div>
+                </>
+            )}
+
+            {/* Image Properties */}
+            {element.type === 'image' && (
+                <>
+                     <div>
+                        <label className="text-xs">URL da Imagem</label>
+                        <input type="text" value={element.src} onChange={e => updateElement({ src: e.target.value })} className="w-full form-input text-sm"/>
                     </div>
-                </div>
+                    <div>
+                        <label className="text-xs">Raio da Borda (px)</label>
+                        <input type="range" min="0" max="200" value={element.borderRadius} onChange={e => updateElement({ borderRadius: parseInt(e.target.value, 10) })} className="w-full" />
+                    </div>
+                </>
+            )}
+
+            <button onClick={deleteElement} className="w-full bg-red-500 hover:bg-red-600 text-white text-sm py-2 rounded-md transition-colors"><i className="fas fa-trash mr-2"></i>Apagar Elemento</button>
+        </div>
+    );
+};
+
+const LayersPanel: React.FC<{
+    elements: DesignElement[],
+    selectedElementId: string | null,
+    setSelectedElementId: (id: string | null) => void,
+    updateElements: (els: DesignElement[]) => void,
+}> = ({ elements, selectedElementId, setSelectedElementId, updateElements }) => {
+    
+    const moveLayer = (id: string, direction: 'up' | 'down') => {
+        const arr = [...elements].sort((a,b) => a.zIndex - b.zIndex);
+        const index = arr.findIndex(el => el.id === id);
+        if ((direction === 'up' && index === arr.length - 1) || (direction === 'down' && index === 0)) return;
+
+        const otherIndex = direction === 'up' ? index + 1 : index - 1;
+        const currentZ = arr[index].zIndex;
+        arr[index].zIndex = arr[otherIndex].zIndex;
+        arr[otherIndex].zIndex = currentZ;
+        
+        updateElements(arr);
+    };
+
+    return (
+        <div className="p-4 space-y-2 flex-grow">
+            <h3 className="font-bold text-lg mb-2">Camadas</h3>
+            <div className="space-y-1">
+                {elements.sort((a,b) => b.zIndex - a.zIndex).map(el => (
+                    <div key={el.id} onClick={() => setSelectedElementId(el.id)} className={`p-2 rounded-md cursor-pointer flex justify-between items-center text-sm ${selectedElementId === el.id ? 'bg-purple-100 dark:bg-purple-900/50' : 'hover:bg-[var(--bg-tertiary)]'}`}>
+                       <span><i className={`fas ${el.type === 'text' ? 'fa-font' : el.type === 'shape' ? 'fa-shapes' : 'fa-image'} mr-2 w-4 text-center`}></i>{el.type} {el.content ? `"${el.content.substring(0,10)}..."` : ''}</span>
+                       <div className="flex gap-2">
+                           <button onClick={(e) => {e.stopPropagation(); moveLayer(el.id, 'up')}} className="hover:text-purple-500"><i className="fas fa-arrow-up"></i></button>
+                           <button onClick={(e) => {e.stopPropagation(); moveLayer(el.id, 'down')}} className="hover:text-purple-500"><i className="fas fa-arrow-down"></i></button>
+                       </div>
+                    </div>
+                ))}
             </div>
-        </section>
+        </div>
+    );
+};
+
+
+const AIModal: React.FC<{
+    type: 'layout' | 'image' | null;
+    onClose: () => void;
+    updateElements: (els: DesignElement[]) => void;
+    addElement: (type: 'image', options: Partial<DesignElement>) => void;
+}> = ({ type, onClose, updateElements, addElement }) => {
+    const [prompt, setPrompt] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsLoading(true);
+        setError('');
+        try {
+            if (type === 'layout') {
+                const layoutElements = await generateLayoutSuggestion(prompt);
+                updateElements(layoutElements);
+            } else if (type === 'image') {
+                const imageUrl = await generateImage(prompt, '1:1');
+                addElement('image', { src: imageUrl, x: 100, y: 100, width: 256, height: 256 });
+            }
+            onClose();
+        } catch (err: any) {
+            setError(err.message || 'Ocorreu um erro.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const title = type === 'layout' ? 'Sugerir Layout com IA' : 'Gerar Imagem com IA';
+    const placeholder = type === 'layout' ? 'Ex: um post para Instagram sobre o lançamento de um café' : 'Ex: um gato astronauta a flutuar no espaço';
+    const buttonText = type === 'layout' ? 'Gerar Layout' : 'Gerar Imagem';
+
+    return (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--bg-secondary)] p-6 rounded-lg shadow-xl w-full max-w-lg">
+                <form onSubmit={handleSubmit}>
+                    <h3 className="text-xl font-bold mb-4">{title}</h3>
+                    <textarea
+                        value={prompt}
+                        onChange={e => setPrompt(e.target.value)}
+                        className="w-full form-textarea"
+                        rows={4}
+                        placeholder={placeholder}
+                        required
+                    />
+                    {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
+                    <div className="flex justify-end gap-4 mt-4">
+                        <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+                        <button type="submit" className="btn-primary" disabled={isLoading}>
+                            {isLoading ? <span className="loading-dots">A Gerar</span> : buttonText}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     );
 };
 

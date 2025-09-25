@@ -1,25 +1,5 @@
-import { Type } from "@google/genai";
-
-export interface AdVariation {
-    headline: string;
-    primary_text: string;
-    image_prompt: string;
-    // FIX: Add optional imageUrl property to store the generated image URL for ad variations.
-    imageUrl?: string;
-}
-
-export interface GoogleAdVariation {
-    headlines: string[];
-    descriptions: string[];
-}
-
-export interface ChatMessage {
-    role: 'user' | 'model';
-    parts: { text: string }[];
-}
-
 export interface Testimonial {
-    id?: number;
+    id?: number | string;
     quote: string;
     author: string;
     title: string;
@@ -27,7 +7,7 @@ export interface Testimonial {
 }
 
 export interface PricingPlan {
-    id?: number;
+    id?: number | string;
     name: string;
     description: string;
     price: string;
@@ -37,90 +17,86 @@ export interface PricingPlan {
     ctaLink: string;
 }
 
-export interface PostSuggestion {
+export interface Banner {
+    id?: number | string;
+    type: 'image' | 'video';
+    src: string;
     title: string;
-    content: string;
-    hashtags: string;
+    text: string;
 }
 
 export enum Page {
     Home = 'home',
-    MetaAdsGenerator = 'meta-ads-generator',
-    VideoGenerator = 'video-generator',
-    LandingPage = 'landing-page',
-    PaidTrafficService = 'paid-traffic-service',
-    Youtubers = 'youtubers',
-    Influencers = 'influencers',
-    Agencies = 'agencies',
-    Freelancers = 'freelancers',
-    Affiliates = 'affiliates',
-    Editor = 'editor',
-    FAQ = 'faq',
-    AboutUs = 'about-us',
-    Contact = 'contact',
     Community = 'community',
-    PrivacyPolicy = 'privacy-policy',
+    Affiliates = 'affiliates',
+    AboutUs = 'about-us',
+    FAQ = 'faq',
+    Contact = 'contact',
     TermsOfService = 'terms-of-service',
+    PrivacyPolicy = 'privacy-policy',
+    MetaAdsGenerator = 'meta-ads-generator',
+    GoogleAdsGenerator = 'google-ads-generator',
+    SocialPostGenerator = 'social-post-generator',
+    PostSuggestionGenerator = 'post-suggestion-generator',
     SocialMediaScheduling = 'social-media-scheduling',
+    CoverPhotoGenerator = 'cover-photo-generator',
+    AvatarGenerator = 'avatar-generator',
+    MagicTextEditor = 'magic-text-editor',
     ImageGenerator = 'image-generator',
+    VideoGenerator = 'video-generator',
+    AnimatedGifGenerator = 'animated-gif-generator',
+    VideoToVideoGenerator = 'video-to-video-generator',
     AIImageEditor = 'ai-image-editor',
+    GenerativeFill = 'generative-fill',
     BackgroundRemover = 'background-remover',
     PhotoEnhancer = 'photo-enhancer',
     ObjectRemover = 'object-remover',
     ImageTranslator = 'image-translator',
-    PostSuggestionGenerator = 'post-suggestion-generator',
-    SocialPostGenerator = 'social-post-generator',
-    GoogleAdsGenerator = 'google-ads-generator',
-    MenuGenerator = 'menu-generator',
-    InvitationGenerator = 'invitation-generator',
-    VideoToVideoGenerator = 'video-to-video-generator',
     AIVoiceoverGenerator = 'ai-voiceover-generator',
     AIMusicGenerator = 'ai-music-generator',
-    MascotGenerator = 'mascot-generator',
-    CoverPhotoGenerator = 'cover-photo-generator',
-    AvatarGenerator = 'avatar-generator',
-    User = 'user',
-    Login = 'login',
-    Admin = 'admin',
-    AdminLogin = 'admin-login',
-    PartyFlyerGenerator = 'party-flyer-generator',
     LogoGenerator = 'logo-generator',
+    MascotGenerator = 'mascot-generator',
     BusinessCardGenerator = 'business-card-generator',
     DigitalCardGenerator = 'digital-card-generator',
-    MockupGenerator = 'mockup-generator',
-    StorybookGenerator = 'storybook-generator',
-    
-    // Novas Ferramentas
     EmailSignatureGenerator = 'email-signature-generator',
-    BadgeAndUniformGenerator = 'badge-and-uniform-generator',
-    PlannerGenerator = 'planner-generator',
-    NotepadAndEnvelopeGenerator = 'notepad-and-envelope-generator',
-    SignageGenerator = 'signage-generator',
+    LandingPage = 'landing-page-generator',
+    WebsiteBannerGenerator = 'website-banner-generator',
+    InvitationGenerator = 'invitation-generator',
+    PartyFlyerGenerator = 'party-flyer-generator',
+    MenuGenerator = 'menu-generator',
     PromotionalBannerGenerator = 'promotional-banner-generator',
     BackdropGenerator = 'backdrop-generator',
     POSDisplayGenerator = 'pos-display-generator',
-    WebsiteBannerGenerator = 'website-banner-generator',
-    PresentationSlideGenerator = 'presentation-slide-generator',
+    SignageGenerator = 'signage-generator',
     SouvenirGenerator = 'souvenir-generator',
-    TShirtDesignGenerator = 'tshirt-design-generator',
-    BookCoverGenerator = 'book-cover-generator',
-    ContractGenerator = 'contract-generator',
+    MockupGenerator = 'mockup-generator',
     VirtualTryOn = 'virtual-try-on',
-    AnimatedGifGenerator = 'animated-gif-generator',
-    GenerativeFill = 'generative-fill',
+    TShirtDesignGenerator = 't-shirt-design-generator',
+    BookCoverGenerator = 'book-cover-generator',
+    PresentationSlideGenerator = 'presentation-slide-generator',
     InteriorDesigner = 'interior-designer',
-    MagicTextEditor = 'magic-text-editor',
-
-    // Itens de papelaria corporativa
     LetterheadGenerator = 'letterhead-generator',
     CorporateFolderGenerator = 'corporate-folder-generator',
     StickerLabelGenerator = 'sticker-label-generator',
+    PlannerGenerator = 'planner-generator',
+    NotepadAndEnvelopeGenerator = 'notepad-and-envelope-generator',
+    BadgeAndUniformGenerator = 'badge-and-uniform-generator',
     PersonalizedPenGenerator = 'personalized-pen-generator',
+    StorybookGenerator = 'storybook-generator',
+    ContractGenerator = 'contract-generator',
+    CreativeStudio = 'creative-studio',
+    Editor = 'editor',
+    MyContent = 'my-content',
+    User = 'user',
+    PaidTrafficService = 'paid-traffic-service',
+    LoginPage = 'login',
+    AdminPage = 'admin',
+    AdminLoginPage = 'admin-login',
 }
 
 export interface StudioTool {
-    id?: number;
-    page: Page;
+    id?: number | string;
+    page: Page | string;
     icon: string;
     title: string;
     shortTitle: string;
@@ -130,35 +106,66 @@ export interface StudioTool {
     color?: string;
 }
 
+export interface FaqItem {
+    id?: number | string;
+    question: string;
+    answer: string;
+}
+
+export interface AdVariation {
+    headline: string;
+    primary_text: string;
+    image_prompt: string;
+    imageUrl?: string;
+}
+
+export interface GoogleAdVariation {
+    headlines: string[];
+    descriptions: string[];
+}
+
+export interface PostSuggestion {
+    title: string;
+    content: string;
+    hashtags: string;
+}
+
+export interface StorybookPage {
+    page_text: string;
+    image_prompt: string;
+    imageUrl?: string;
+    isGenerating?: boolean;
+}
+
 export interface DesignElement {
     id: string;
     design_id: string;
-    type: 'text' | 'button' | 'shape' | 'image';
+    type: 'text' | 'shape' | 'image';
     x: number;
     y: number;
     width: number;
-    height: number;
+    height: number | 'auto';
+    zIndex: number;
+    rotation?: number;
     content?: string;
     src?: string;
     color?: string;
     font_size?: number;
+    fontFamily?: string;
+    textAlign?: 'left' | 'center' | 'right';
     background_color?: string;
+    borderRadius?: number;
 }
 
-export interface Banner {
-    // FIX: Changed id type to allow strings from static data and dynamic generation.
-    id?: number | string;
-    type: 'image' | 'video';
-    src: string;
-    title: string;
-    text: string;
+export interface ChatMessage {
+    role: 'user' | 'model';
+    parts: { text: string }[];
 }
 
 export interface CalendarPost {
-    // FIX: Allow id to be a string, as Firestore document IDs are strings.
-    id?: number | string;
+    id: number | string;
     scheduled_at: string; // YYYY-MM-DD
-    time: string; // HH:MM
+    time: string; // HH:mm
     platform: string;
     content: string;
 }
@@ -170,15 +177,21 @@ export interface BrandKit {
     secondaryFont: string;
 }
 
-export interface StorybookPage {
-  page_text: string;
-  image_prompt: string;
-  imageUrl?: string;
-  isGenerating?: boolean;
+export interface AIToolRecommendation {
+    name: string;
+    icon: string;
+    description: string;
 }
 
-export interface FaqItem {
-    id?: number;
-    question: string;
-    answer: string;
+export interface UseCase {
+    title: string;
+    description: string;
+}
+
+export interface Profession {
+    name: string;
+    slug: string;
+    description: string;
+    tools: AIToolRecommendation[];
+    useCases: UseCase[];
 }
