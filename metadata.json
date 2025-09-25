@@ -1,0 +1,7 @@
+{
+  "name": "Copy of Copy of Publixy AI Studio",
+  "description": "An all-in-one AI-powered marketing platform to generate ad creatives, landing pages, images, videos, and manage content with an integrated creative studio and editor.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

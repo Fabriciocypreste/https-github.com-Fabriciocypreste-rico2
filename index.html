@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publixy AI Studio</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Theme & Translation Scripts -->
+    <script>
+        // Theme switcher script to prevent FOUC (Flash of Unstyled Content)
+        (function() {
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --bg-primary: #F8F9FC; /* Very light gray */
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9; /* slate-100 */
+            --text-primary: #374151; /* gray-700 */
+            --text-secondary: #6b7280; /* gray-500 */
+            --text-headings: #111827; /* gray-900 */
+            --border-primary: #e5e7eb; /* gray-200 */
+            --border-secondary: #d1d5db; /* gray-300 */
+            --form-bg: #ffffff;
+            --form-border: #d1d5db;
+            --form-focus-border: #8b5cf6; /* purple-500 */
+            --form-focus-shadow: rgba(139, 92, 246, 0.2);
+            --btn-secondary-bg: transparent;
+            --btn-secondary-text: #8b5cf6;
+            --btn-secondary-border: #d1d5db;
+            --btn-secondary-hover-bg: #f5f3ff; /* purple-50 */
+            --btn-secondary-hover-border: #8b5cf6;
+            --aurora-bg: radial-gradient(circle at top, rgba(219, 234, 254, 0.6), transparent 50%); /* Subtle blueish glow */
+        }
+
+        .dark {
+            --bg-primary: #0D0924;
+            --bg-secondary: #110D2D;
+            --bg-tertiary: #1C163A; /* Darker purple-gray */
+            --text-primary: #d1d5db; /* gray-300 */
+            --text-secondary: #9ca3af; /* gray-400 */
+            --text-headings: #f9fafb; /* gray-50 */
+            --border-primary: #374151; /* gray-700 */
+            --border-secondary: #4b5563; /* gray-600 */
+            --form-bg: rgba(255, 255, 255, 0.05); /* Lighter, glassy background */
+            --form-border: rgba(255, 255, 255, 0.1); /* Softer, lighter border */
+            --form-focus-border: #a78bfa; /* purple-400 */
+            --form-focus-shadow: rgba(167, 139, 250, 0.2);
+            --btn-secondary-bg: rgba(55, 48, 107, 0.5);
+            --btn-secondary-text: #e5e7eb;
+            --btn-secondary-border: #4b5563;
+            --btn-secondary-hover-bg: rgba(67, 56, 127, 0.7);
+            --btn-secondary-hover-border: #6d28d9;
+            --aurora-bg: radial-gradient(circle at top, rgba(123, 66, 246, 0.1), transparent 40%);
+        }
+
+        /* Base styles */
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            background-image: var(--aurora-bg);
+            background-attachment: fixed;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--text-headings);
+        }
+        
+        /* Form elements using CSS variables */
+        .form-input, .form-textarea, .form-select,
+        .light-input, .light-textarea, .light-select {
+            background-color: var(--form-bg);
+            border: 1px solid var(--form-border);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            transition: border-color 0.3s, box-shadow 0.3s, background-color 0.3s, color 0.3s;
+        }
+        .form-input:focus, .form-textarea:focus, .form-select:focus,
+        .light-input:focus, .light-textarea:focus, .light-select:focus {
+            outline: none;
+            border-color: var(--form-focus-border);
+            box-shadow: 0 0 0 3px var(--form-focus-shadow);
+        }
+
+        /* Styles for invalid form fields */
+        .form-input--invalid, .form-textarea--invalid, .form-select--invalid {
+            border-color: #f87171; /* red-400 */
+        }
+        .dark .form-input--invalid, .dark .form-textarea--invalid, .dark .form-select--invalid {
+            border-color: #dc2626; /* red-600 */
+        }
+        .form-input--invalid:focus, .form-textarea--invalid:focus, .form-select--invalid:focus {
+            border-color: #dc2626; /* red-600 */
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-image: linear-gradient(to right, #8b5cf6, #c026d3);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(192, 38, 211, 0.4), 0 0 10px rgba(139, 92, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: var(--btn-secondary-bg);
+            color: var(--btn-secondary-text);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            border: 1px solid var(--btn-secondary-border);
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover {
+            background-color: var(--btn-secondary-hover-bg);
+            border-color: var(--btn-secondary-hover-border);
+            color: var(--form-focus-border);
+        }
+        
+        .btn-primary:active, .btn-secondary:active {
+            transform: translateY(0) scale(0.98);
+            box-shadow: none;
+        }
+
+        /* Animations & Effects */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            50% { opacity: 0.6; }
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        .animate-fadeInUp {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        
+        .loading-dots {
+             animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .loading-dots::after {
+            content: '.';
+            animation: loading-dots-content 1.3s steps(3, end) infinite;
+        }
+        @keyframes loading-dots-content {
+            0% { content: '.'; }
+            33% { content: '..'; }
+            66% { content: '...'; }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+            animation-delay: -2s;
+        }
+        .animation-delay-4000 {
+            animation-delay: -4s;
+        }
+
+        /* Google Translate Widget Styling */
+        #google_translate_element {
+            position: absolute !important;
+            top: -9999px !important;
+            left: -9999px !important;
+            z-index: -99;
+            opacity: 0;
+            pointer-events: none;
+        }
+        body > .skiptranslate {
+            display: none !important; /* Hide the Google Translate bar */
+        }
+        .goog-te-gadget-icon {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react-dom": "https://esm.sh/react-dom@18.2.0",
+    "react/": "https://esm.sh/react@18.2.0/",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+    "react-dom/": "https://esm.sh/react-dom@18.2.0/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.20.0",
+    "recharts": "https://esm.sh/recharts@2.12.7?external=react,react-dom",
+    "firebase/": "https://aistudiocdn.com/firebase@^12.3.0/"
+  }
+}
+</script>
+    
+    <!-- Third-party libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    
+    <!-- Main App Script -->
+    <script type="module" src="/index.tsx"></script>
+</body>
+</html>
