@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { editImage } from '../../services/geminiService';
+import { editImage, generateFormExample } from '../../services/geminiService';
 import HowToUse from '../../components/HowToUse';
+import { Type } from '@google/genai';
 
 const ObjectRemoverTool: React.FC = () => {
     const [imageBase64, setImageBase64] = useState<string | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [prompt, setPrompt] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [exampleLoading, setExampleLoading] = useState(false);
     const [resultUrl, setResultUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -22,6 +24,27 @@ const ObjectRemoverTool: React.FC = () => {
                 setError(null);
             };
             reader.readAsDataURL(file);
+        }
+    };
+
+    const handleFillExample = async () => {
+        setExampleLoading(true);
+        setError(null);
+        const prompt = "Gere um exemplo do que remover de uma imagem. Por exemplo, 'o carro vermelho no fundo' ou 'a pessoa de chapéu'.";
+        const schema = {
+            type: Type.OBJECT,
+            properties: {
+                prompt: { type: Type.STRING, description: "Uma descrição curta de um objeto para remover." },
+            },
+        };
+        try {
+            const exampleData = await generateFormExample(prompt, schema);
+            setPrompt(exampleData.prompt);
+        } catch (err) {
+            console.error(err);
+            setError("Não foi possível gerar um exemplo.");
+        } finally {
+            setExampleLoading(false);
         }
     };
 
@@ -119,9 +142,14 @@ const ObjectRemoverTool: React.FC = () => {
                                     onChange={(e) => setPrompt(e.target.value)}
                                 ></textarea>
                             </div>
-                            <button onClick={handleRemove} className="w-full btn-primary" disabled={isLoading || !prompt.trim()}>
-                                {isLoading ? <span className="loading-dots">A Remover</span> : 'Remover Objeto'}
-                            </button>
+                            <div className="flex flex-col sm:flex-row gap-4">
+                                <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                                    {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                                </button>
+                                <button onClick={handleRemove} className="w-full btn-primary flex-1" disabled={isLoading || !prompt.trim()}>
+                                    {isLoading ? <span className="loading-dots">A Remover</span> : 'Remover Objeto'}
+                                </button>
+                            </div>
                             <div className="mt-4 min-h-[256px] bg-gray-100 rounded-lg flex flex-col items-center justify-center p-2">
                                 {isLoading && <p className="text-gray-500 loading-dots">A processar a imagem</p>}
                                 {error && <p className="text-red-500 text-center">{error}</p>}

@@ -1,9 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { generatePostSuggestions, generateFormExample } from '../services/geminiService';
+import { generatePostSuggestions, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import { PostSuggestion } from '../types';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const PostSuggestionGeneratorPage: React.FC = () => {
     const [subject, setSubject] = useState('Marketing digital para iniciantes');
@@ -13,6 +15,21 @@ const PostSuggestionGeneratorPage: React.FC = () => {
     const [suggestions, setSuggestions] = useState<PostSuggestion[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [isAiLoading, setIsAiLoading] = useState(false);
+
+    const handleAIAssist = async () => {
+        setIsAiLoading(true);
+        try {
+            const suggestionPrompt = `Gere uma ideia criativa de assunto para uma série de posts em redes sociais. Seja conciso e inspirador.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setSubject(suggestion.trim().replace(/^"|"$/g, ''));
+        } catch (err) {
+            console.error(`AI assist failed for subject:`, err);
+            setError(`Falha ao gerar sugestão de assunto.`);
+        } finally {
+            setIsAiLoading(false);
+        }
+    };
 
     const handleFillExample = async () => {
         setExampleLoading(true);
@@ -71,29 +88,42 @@ const PostSuggestionGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form id="post-suggestion-form" onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-amber-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="post-subject" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-lightbulb w-6 text-center text-lg mr-2 text-amber-500"></i>Assunto Principal</label>
-                        <input type="text" id="post-subject" className="w-full form-input p-3 text-base" placeholder="Ex: Marketing digital para iniciantes" required value={subject} onChange={(e) => setSubject(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="post-number" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-list-ol w-6 text-center text-lg mr-2 text-amber-500"></i>Número de Sugestões (1-5)</label>
-                        <input type="number" id="post-number" min="1" max="5" className="w-full form-input p-3 text-base" required value={numberOfPosts} onChange={(e) => setNumberOfPosts(parseInt(e.target.value, 10))} />
-                    </div>
+                    <FormField
+                        name="subject"
+                        label="Assunto Principal"
+                        icon="fa-lightbulb"
+                        iconColor="text-amber-500"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        placeholder="Ex: Marketing digital para iniciantes"
+                        onAIAssist={handleAIAssist}
+                        isAILoading={isAiLoading}
+                    />
+                    <FormField
+                        name="numberOfPosts"
+                        label="Número de Sugestões (1-5)"
+                        icon="fa-list-ol"
+                        iconColor="text-amber-500"
+                        type="number"
+                        min={1}
+                        max={5}
+                        value={numberOfPosts}
+                        onChange={(e) => setNumberOfPosts(parseInt(e.target.value, 10))}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={() => {}}
                         hideLogo={true}
                     />
-
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Sugestões</>}
-                        </button>
-                    </div>
+                    
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Sugestões"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div id="post-suggestions-container" className="space-y-6">
                     {isLoading && (

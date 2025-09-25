@@ -73,13 +73,13 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
                     <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">Tudo o que precisa para criar, gerir e escalar o seu marketing, num só lugar.</p>
                     
                     <div className="relative max-w-2xl mx-auto mt-8">
-                        <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none"></i>
+                        <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-purple-200 pointer-events-none"></i>
                         <input
                             type="text"
                             placeholder="Pesquisar por nome ou categoria..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full form-input p-4 pl-12 text-base"
+                            className="w-full form-input p-4 pl-12 text-base search-input-main"
                             aria-label="Pesquisar ferramentas"
                         />
                     </div>

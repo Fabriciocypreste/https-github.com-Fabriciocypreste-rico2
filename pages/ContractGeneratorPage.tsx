@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { generateContract, generateFormExample } from '../services/geminiService';
+import { generateContract, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const ContractGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const ContractGeneratorPage: React.FC = () => {
     const [exampleLoading, setExampleLoading] = useState(false);
     const [contractText, setContractText] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+    
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um contrato do tipo "${formData.contractType}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -87,45 +105,93 @@ const ContractGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-gray-600 space-y-6">
-                    <div className="space-y-2">
-                       <label htmlFor="contractType" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-file-alt w-6 text-center text-lg mr-2 text-gray-600"></i>Tipo de Contrato</label>
-                       <input type="text" id="contractType" name="contractType" value={formData.contractType} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="partyA" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-tie w-6 text-center text-lg mr-2 text-gray-600"></i>Contratante (Parte A)</label>
-                        <input type="text" id="partyA" name="partyA" value={formData.partyA} onChange={handleChange} className="w-full form-input p-3" placeholder="Nome/Razão Social, CPF/CNPJ" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="partyB" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-tie w-6 text-center text-lg mr-2 text-gray-600"></i>Contratado (Parte B)</label>
-                        <input type="text" id="partyB" name="partyB" value={formData.partyB} onChange={handleChange} className="w-full form-input p-3" placeholder="Nome/Razão Social, CPF/CNPJ" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="scope" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-bullseye w-6 text-center text-lg mr-2 text-gray-600"></i>Objeto do Contrato</label>
-                        <textarea id="scope" name="scope" value={formData.scope} onChange={handleChange} rows={3} className="w-full form-textarea p-3" placeholder="Descreva detalhadamente os serviços a serem prestados." required />
-                    </div>
+                    <FormField
+                        name="contractType"
+                        label="Tipo de Contrato"
+                        icon="fa-file-alt"
+                        iconColor="text-gray-600"
+                        value={formData.contractType}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('contractType', 'Tipo de Contrato')}
+                        isAILoading={aiLoadingFields.contractType}
+                    />
+                    <FormField
+                        name="partyA"
+                        label="Contratante (Parte A)"
+                        icon="fa-user-tie"
+                        iconColor="text-gray-600"
+                        value={formData.partyA}
+                        placeholder="Nome/Razão Social, CPF/CNPJ"
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('partyA', 'Contratante')}
+                        isAILoading={aiLoadingFields.partyA}
+                    />
+                    <FormField
+                        name="partyB"
+                        label="Contratado (Parte B)"
+                        icon="fa-user-tie"
+                        iconColor="text-gray-600"
+                        value={formData.partyB}
+                        placeholder="Nome/Razão Social, CPF/CNPJ"
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('partyB', 'Contratado')}
+                        isAILoading={aiLoadingFields.partyB}
+                    />
+                    <FormField
+                        name="scope"
+                        label="Objeto do Contrato"
+                        icon="fa-bullseye"
+                        iconColor="text-gray-600"
+                        type="textarea"
+                        rows={3}
+                        value={formData.scope}
+                        placeholder="Descreva detalhadamente os serviços a serem prestados."
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('scope', 'Objeto do Contrato')}
+                        isAILoading={aiLoadingFields.scope}
+                    />
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                           <label htmlFor="term" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-calendar-alt w-6 text-center text-lg mr-2 text-gray-600"></i>Prazo</label>
-                           <input type="text" id="term" name="term" value={formData.term} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
-                         <div className="space-y-2">
-                            <label htmlFor="payment" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-dollar-sign w-6 text-center text-lg mr-2 text-gray-600"></i>Valor e Pagamento</label>
-                            <input type="text" id="payment" name="payment" value={formData.payment} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
+                        <FormField
+                            name="term"
+                            label="Prazo"
+                            icon="fa-calendar-alt"
+                            iconColor="text-gray-600"
+                            value={formData.term}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('term', 'Prazo')}
+                            isAILoading={aiLoadingFields.term}
+                        />
+                        <FormField
+                            name="payment"
+                            label="Valor e Pagamento"
+                            icon="fa-dollar-sign"
+                            iconColor="text-gray-600"
+                            value={formData.payment}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('payment', 'Valor e Pagamento')}
+                            isAILoading={aiLoadingFields.payment}
+                        />
                     </div>
-                     <div className="space-y-2">
-                        <label htmlFor="notes" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-info-circle w-6 text-center text-lg mr-2 text-gray-600"></i>Observações / Cláusulas Adicionais</label>
-                        <textarea id="notes" name="notes" value={formData.notes} onChange={handleChange} rows={2} className="w-full form-textarea p-3" />
-                    </div>
+                    <FormField
+                        name="notes"
+                        label="Observações / Cláusulas Adicionais"
+                        icon="fa-info-circle"
+                        iconColor="text-gray-600"
+                        type="textarea"
+                        rows={2}
+                        value={formData.notes}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('notes', 'Observações Adicionais')}
+                        isAILoading={aiLoadingFields.notes}
+                    />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Contrato</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Contrato"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="flex-grow flex items-center justify-center text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A redigir o seu contrato...</div></div>}

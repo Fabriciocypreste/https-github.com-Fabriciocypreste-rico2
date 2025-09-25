@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { editImage } from '../../services/geminiService';
+import { editImage, generateFormExample } from '../../services/geminiService';
 import HowToUse from '../../components/HowToUse';
+import { Type } from '@google/genai';
 
 const GenerativeFillTool: React.FC = () => {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [prompt, setPrompt] = useState('adicione um chapéu de festa no gato');
     const [isLoading, setIsLoading] = useState(false);
+    const [exampleLoading, setExampleLoading] = useState(false);
     const [editedImageUrl, setEditedImageUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -22,6 +24,27 @@ const GenerativeFillTool: React.FC = () => {
             reader.readAsDataURL(file);
             setEditedImageUrl(null);
             setError(null);
+        }
+    };
+
+    const handleFillExample = async () => {
+        setExampleLoading(true);
+        setError(null);
+        const prompt = "Gere um prompt de exemplo criativo para preenchimento generativo. Por exemplo, 'adicione um par de óculos de sol na estátua' ou 'remova as pessoas do fundo'.";
+        const schema = {
+            type: Type.OBJECT,
+            properties: {
+                prompt: { type: Type.STRING, description: "Um prompt criativo e curto para preenchimento generativo." },
+            },
+        };
+        try {
+            const exampleData = await generateFormExample(prompt, schema);
+            setPrompt(exampleData.prompt);
+        } catch (err) {
+            console.error(err);
+            setError("Não foi possível gerar um exemplo.");
+        } finally {
+            setExampleLoading(false);
         }
     };
 
@@ -136,9 +159,14 @@ const GenerativeFillTool: React.FC = () => {
                             onChange={(e) => setPrompt(e.target.value)}
                         ></textarea>
                     </div>
-                    <button onClick={handleGenerate} className="w-full btn-primary !mt-8" disabled={isLoading || !imageFile}>
-                        {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Imagem</>}
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
+                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                        </button>
+                        <button onClick={handleGenerate} className="w-full btn-primary flex-1" disabled={isLoading || !imageFile}>
+                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Imagem</>}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Results */}

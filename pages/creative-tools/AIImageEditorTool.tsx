@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { editImage } from '../../services/geminiService';
+import { editImage, generateFormExample } from '../../services/geminiService';
 import HowToUse from '../../components/HowToUse';
+import { Type } from '@google/genai';
 
 const AIImageEditorTool: React.FC = () => {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [prompt, setPrompt] = useState('mude o fundo para uma praia ensolarada');
     const [isLoading, setIsLoading] = useState(false);
+    const [exampleLoading, setExampleLoading] = useState(false);
     const [editedImageUrl, setEditedImageUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -22,6 +24,27 @@ const AIImageEditorTool: React.FC = () => {
             reader.readAsDataURL(file);
             setEditedImageUrl(null);
             setError(null);
+        }
+    };
+
+    const handleFillExample = async () => {
+        setExampleLoading(true);
+        setError(null);
+        const prompt = "Gere um prompt de exemplo criativo para editar uma imagem. Por exemplo, 'adicione um chapéu de pirata na pessoa' ou 'transforme a foto em uma pintura a óleo'.";
+        const schema = {
+            type: Type.OBJECT,
+            properties: {
+                prompt: { type: Type.STRING, description: "Um prompt criativo e curto para edição de imagem." },
+            },
+        };
+        try {
+            const exampleData = await generateFormExample(prompt, schema);
+            setPrompt(exampleData.prompt);
+        } catch (err) {
+            console.error(err);
+            setError("Não foi possível gerar um exemplo.");
+        } finally {
+            setExampleLoading(false);
         }
     };
 
@@ -136,9 +159,14 @@ const AIImageEditorTool: React.FC = () => {
                             onChange={(e) => setPrompt(e.target.value)}
                         ></textarea>
                     </div>
-                    <button onClick={handleEdit} className="w-full btn-primary !mt-8" disabled={isLoading || !imageFile}>
-                        {isLoading ? <span className="loading-dots">A Editar</span> : <><i className="fas fa-edit mr-2"></i>Editar Imagem</>}
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
+                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                        </button>
+                        <button onClick={handleEdit} className="w-full btn-primary flex-1" disabled={isLoading || !imageFile}>
+                            {isLoading ? <span className="loading-dots">A Editar</span> : <><i className="fas fa-edit mr-2"></i>Editar Imagem</>}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Results */}

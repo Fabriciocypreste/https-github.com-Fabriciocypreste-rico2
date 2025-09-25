@@ -3,6 +3,7 @@ import { generateImage, generateFormExample } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import BackButton from '../components/BackButton';
 
 const BookCoverGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -85,69 +86,72 @@ const BookCoverGeneratorPage: React.FC = () => {
     ];
 
     return (
-        <section className="space-y-12">
-            <div className="text-center">
-                <h2 className="text-4xl font-bold text-[var(--text-headings)]">Gerador de Capas de Livros</h2>
-                <p className="mt-4 text-[var(--text-secondary)]">Crie capas de livros e e-books profissionais com IA.</p>
-            </div>
-
-            <HowToUse steps={tutorialSteps} title="Como Criar sua Capa" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-amber-700 space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <label htmlFor="title" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-heading w-6 text-center text-lg mr-2 text-amber-700"></i>Título</label>
-                            <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="author" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-edit w-6 text-center text-lg mr-2 text-amber-700"></i>Autor</label>
-                            <input type="text" id="author" name="author" value={formData.author} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="genre" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-theater-masks w-6 text-center text-lg mr-2 text-amber-700"></i>Género</label>
-                        <input type="text" id="genre" name="genre" value={formData.genre} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-amber-700"></i>Descrição da Arte da Capa</label>
-                        <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                    
-                    <ImageBrandingOptions
-                        onReferenceImageChange={setReferenceImage}
-                        onLogoImageChange={setLogoImage}
-                    />
-                    
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Capa</>}
-                        </button>
-                    </div>
-                </form>
-                <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
-                    {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}
-                    {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
-                    {imageUrl ? (
-                        <>
-                            <img src={imageUrl} alt="Capa de livro gerada" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
-                            <div className="flex items-center space-x-2 mt-4">
-                                <button onClick={() => handleAction('save')} className="btn-secondary text-sm"><i className="fas fa-save mr-2"></i>Salvar</button>
-                                <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm"><i className="fas fa-share-alt mr-2"></i>Partilhar</button>
-                            </div>
-                        </>
-                    ) : ( !isLoading && !error &&
-                        <div className="text-center text-gray-500 dark:text-gray-400">
-                           <i className="fas fa-book fa-3x mb-4"></i>
-                           <p>A capa do seu livro aparecerá aqui.</p>
-                        </div>
-                    )}
+        <div>
+            <BackButton />
+            <section className="space-y-12">
+                <div className="text-center">
+                    <h2 className="text-4xl font-bold text-[var(--text-headings)]">Gerador de Capas de Livros</h2>
+                    <p className="mt-4 text-[var(--text-secondary)]">Crie capas de livros e e-books profissionais com IA.</p>
                 </div>
-            </div>
-        </section>
+
+                <HowToUse steps={tutorialSteps} title="Como Criar sua Capa" />
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+                    <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-amber-700 space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                             <div className="space-y-2">
+                                <label htmlFor="title" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-heading w-6 text-center text-lg mr-2 text-amber-700"></i>Título</label>
+                                <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} className="w-full form-input p-3" required />
+                            </div>
+                            <div className="space-y-2">
+                                <label htmlFor="author" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-edit w-6 text-center text-lg mr-2 text-amber-700"></i>Autor</label>
+                                <input type="text" id="author" name="author" value={formData.author} onChange={handleChange} className="w-full form-input p-3" required />
+                            </div>
+                        </div>
+                         <div className="space-y-2">
+                            <label htmlFor="genre" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-theater-masks w-6 text-center text-lg mr-2 text-amber-700"></i>Género</label>
+                            <input type="text" id="genre" name="genre" value={formData.genre} onChange={handleChange} className="w-full form-input p-3" required />
+                        </div>
+                         <div className="space-y-2">
+                            <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-amber-700"></i>Descrição da Arte da Capa</label>
+                            <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3" required />
+                        </div>
+                        
+                        <ImageBrandingOptions
+                            onReferenceImageChange={setReferenceImage}
+                            onLogoImageChange={setLogoImage}
+                        />
+                        
+                        <div className="flex flex-col sm:flex-row gap-4 !mt-8">
+                            <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                                {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                            </button>
+                            <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
+                                {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Capa</>}
+                            </button>
+                        </div>
+                    </form>
+                    <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
+                        {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}
+                        {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
+                        {imageUrl ? (
+                            <>
+                                <img src={imageUrl} alt="Capa de livro gerada" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
+                                <div className="flex items-center space-x-2 mt-4">
+                                    <button onClick={() => handleAction('save')} className="btn-secondary text-sm"><i className="fas fa-save mr-2"></i>Salvar</button>
+                                    <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm"><i className="fas fa-share-alt mr-2"></i>Partilhar</button>
+                                </div>
+                            </>
+                        ) : ( !isLoading && !error &&
+                            <div className="text-center text-gray-500 dark:text-gray-400">
+                               <i className="fas fa-book fa-3x mb-4"></i>
+                               <p>A capa do seu livro aparecerá aqui.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </section>
+        </div>
     );
 };
 

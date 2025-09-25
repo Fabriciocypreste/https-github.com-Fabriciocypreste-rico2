@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { editImage } from '../../services/geminiService';
+import { editImage, generateFormExample } from '../../services/geminiService';
 import HowToUse from '../../components/HowToUse';
+import { Type } from '@google/genai';
 
 const ImageTranslatorTool: React.FC = () => {
     const [imageBase64, setImageBase64] = useState<string | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [prompt, setPrompt] = useState('Traduza o texto nesta imagem para Português.');
     const [isLoading, setIsLoading] = useState(false);
+    const [exampleLoading, setExampleLoading] = useState(false);
     const [resultUrl, setResultUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -22,6 +24,27 @@ const ImageTranslatorTool: React.FC = () => {
                 setError(null);
             };
             reader.readAsDataURL(file);
+        }
+    };
+
+    const handleFillExample = async () => {
+        setExampleLoading(true);
+        setError(null);
+        const prompt = "Gere um prompt de exemplo para traduzir o texto de uma imagem. Por exemplo, 'traduza todo o texto para Japonês mantendo a mesma fonte'.";
+        const schema = {
+            type: Type.OBJECT,
+            properties: {
+                prompt: { type: Type.STRING, description: "Um prompt criativo e curto para tradução de imagem." },
+            },
+        };
+        try {
+            const exampleData = await generateFormExample(prompt, schema);
+            setPrompt(exampleData.prompt);
+        } catch (err) {
+            console.error(err);
+            setError("Não foi possível gerar um exemplo.");
+        } finally {
+            setExampleLoading(false);
         }
     };
 
@@ -117,9 +140,14 @@ const ImageTranslatorTool: React.FC = () => {
                                     onChange={(e) => setPrompt(e.target.value)}
                                 ></textarea>
                             </div>
-                            <button onClick={handleTranslate} className="w-full btn-primary" disabled={isLoading || !prompt.trim()}>
-                                {isLoading ? <span className="loading-dots">A Traduzir</span> : 'Traduzir Imagem'}
-                            </button>
+                            <div className="flex flex-col sm:flex-row gap-4">
+                                <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                                    {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                                </button>
+                                <button onClick={handleTranslate} className="w-full btn-primary flex-1" disabled={isLoading || !prompt.trim()}>
+                                    {isLoading ? <span className="loading-dots">A Traduzir</span> : 'Traduzir Imagem'}
+                                </button>
+                            </div>
                             <div className="mt-4 min-h-[256px] bg-gray-100 rounded-lg flex flex-col items-center justify-center p-2">
                                 {isLoading && <p className="text-gray-500 loading-dots">A processar a imagem</p>}
                                 {error && <p className="text-red-500 text-center">{error}</p>}

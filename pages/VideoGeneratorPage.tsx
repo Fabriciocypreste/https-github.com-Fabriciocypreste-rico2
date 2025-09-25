@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { generateVideo, checkVideoStatus, generateFormExample } from '../services/geminiService';
+import { generateVideo, checkVideoStatus, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const VideoGeneratorPage: React.FC = () => {
     const [promptParts, setPromptParts] = useState({
@@ -19,6 +21,7 @@ const VideoGeneratorPage: React.FC = () => {
     const [loadingMessage, setLoadingMessage] = useState('');
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const pollingIntervalRef = useRef<number | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof promptParts, boolean>>>({});
 
     useEffect(() => {
         const poll = async () => {
@@ -63,7 +66,22 @@ const VideoGeneratorPage: React.FC = () => {
     }, [operation]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setPromptParts({ ...promptParts, [e.target.name]: e.target.value });
+        setPromptParts({ ...promptParts, [e.target.name as keyof typeof promptParts]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof promptParts, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um vídeo sobre "${promptParts.subject}" no estilo "${promptParts.style}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setPromptParts(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -154,41 +172,65 @@ const VideoGeneratorPage: React.FC = () => {
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-violet-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="subject" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-circle w-6 text-center text-lg mr-2 text-violet-500"></i>Sujeito Principal</label>
-                        <input type="text" id="subject" name="subject" value={promptParts.subject} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Um robô amigável" />
-                    </div>
+                    <FormField
+                        name="subject"
+                        label="Sujeito Principal"
+                        icon="fa-user-circle"
+                        iconColor="text-violet-500"
+                        value={promptParts.subject}
+                        onChange={handleChange}
+                        placeholder="Ex: Um robô amigável"
+                        onAIAssist={() => handleAIAssist('subject', 'Sujeito Principal')}
+                        isAILoading={aiLoadingFields.subject}
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label htmlFor="action" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-running w-6 text-center text-lg mr-2 text-violet-500"></i>Ação / Movimento</label>
-                            <input type="text" id="action" name="action" value={promptParts.action} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: a dançar debaixo de chuva de néon" />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="environment" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-violet-500"></i>Ambiente / Fundo</label>
-                            <input type="text" id="environment" name="environment" value={promptParts.environment} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Numa cidade cyberpunk" />
-                        </div>
+                        <FormField
+                            name="action"
+                            label="Ação / Movimento"
+                            icon="fa-running"
+                            iconColor="text-violet-500"
+                            value={promptParts.action}
+                            onChange={handleChange}
+                            placeholder="Ex: a dançar debaixo de chuva de néon"
+                            onAIAssist={() => handleAIAssist('action', 'Ação / Movimento')}
+                            isAILoading={aiLoadingFields.action}
+                        />
+                        <FormField
+                            name="environment"
+                            label="Ambiente / Fundo"
+                            icon="fa-image"
+                            iconColor="text-violet-500"
+                            value={promptParts.environment}
+                            onChange={handleChange}
+                            placeholder="Ex: Numa cidade cyberpunk"
+                            onAIAssist={() => handleAIAssist('environment', 'Ambiente / Fundo')}
+                            isAILoading={aiLoadingFields.environment}
+                        />
                     </div>
-                    <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-violet-500"></i>Estilo Artístico</label>
-                        <select id="style" name="style" value={promptParts.style} onChange={handleChange} className="w-full form-select p-3 text-base">
-                            <option>Cinematográfico</option><option>Animação 3D</option><option>Anime</option><option>Fantasia</option><option>Vaporwave</option>
-                        </select>
-                    </div>
+                    <FormField
+                        name="style"
+                        label="Estilo Artístico"
+                        icon="fa-palette"
+                        iconColor="text-violet-500"
+                        type="select"
+                        value={promptParts.style}
+                        onChange={handleChange}
+                        options={['Cinematográfico', 'Animação 3D', 'Anime', 'Fantasia', 'Vaporwave']}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={() => {}}
                         hideLogo={true}
                     />
-
-                     <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : 'Gerar Vídeo'}
-                        </button>
-                    </div>
+                    
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Vídeo"
+                        submitIcon="fa-film"
+                    />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && (

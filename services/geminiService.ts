@@ -242,10 +242,13 @@ export const generateTextSuggestion = async (prompt: string): Promise<string> =>
     const gemini = getAiClient();
     const response = await gemini.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: prompt
+        contents: prompt,
+        config: {
+            systemInstruction: "Você é um assistente de IA criativo, especializado em gerar texto conciso e de alta qualidade para preencher campos de formulário. A sua resposta deve ser direta, contendo apenas o texto sugerido, sem aspas ou explicações adicionais.",
+        }
     });
 
-    return response.text;
+    return response.text.replace(/^"|"$/g, '').trim();
 };
 
 export const generateMagicText = async (prompt: string, contentType: string): Promise<string> => {

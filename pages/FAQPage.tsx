@@ -24,8 +24,8 @@ const FAQPage: React.FC<FAQPageProps> = ({ faqs }) => {
                     Encontre respostas rápidas para as suas perguntas. Se não encontrar o que procura, a nossa equipa de suporte está sempre disponível.
                 </p>
                 <div className="mt-8 relative">
-                    <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                    <input type="search" placeholder="Pesquise por uma pergunta..." className="w-full form-input p-4 pl-12 text-lg" />
+                    <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-purple-200"></i>
+                    <input type="search" placeholder="Pesquise por uma pergunta..." className="w-full form-input p-4 pl-12 text-lg search-input-main" />
                 </div>
             </div>
 

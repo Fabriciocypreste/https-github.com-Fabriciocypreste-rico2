@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { generateMagicText, generateFormExample } from '../services/geminiService';
+import { generateMagicText, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const contentTypes = [
     "Ideias (Brainstorm)",
@@ -20,6 +22,21 @@ const MagicTextEditorPage: React.FC = () => {
     const [exampleLoading, setExampleLoading] = useState(false);
     const [generatedText, setGeneratedText] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [isAiLoading, setIsAiLoading] = useState(false);
+
+    const handleAIAssist = async () => {
+        setIsAiLoading(true);
+        try {
+            const suggestionPrompt = `Gere uma ideia criativa de tópico ou prompt para ser usado num gerador de texto. Seja conciso e inspirador.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setPrompt(suggestion.trim().replace(/^"|"$/g, ''));
+        } catch (err) {
+            console.error(`AI assist failed for prompt:`, err);
+            setError(`Falha ao gerar sugestão.`);
+        } finally {
+            setIsAiLoading(false);
+        }
+    };
 
     const handleFillExample = async () => {
         setExampleLoading(true);
@@ -82,24 +99,36 @@ const MagicTextEditorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-purple-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="prompt" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-pencil-alt w-6 text-center text-lg mr-2 text-purple-500"></i>1. Sobre o que você quer escrever?</label>
-                        <textarea id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} className="w-full form-textarea p-3 text-base" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="contentType" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-list-ul w-6 text-center text-lg mr-2 text-purple-500"></i>2. Qual tipo de conteúdo você precisa?</label>
-                        <select id="contentType" value={contentType} onChange={(e) => setContentType(e.target.value)} className="w-full form-select p-3 text-base">
-                            {contentTypes.map(type => <option key={type} value={type}>{type}</option>)}
-                        </select>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic mr-2"></i>Gerar Texto Mágico</>}
-                        </button>
-                    </div>
+                    <FormField
+                        name="prompt"
+                        label="1. Sobre o que você quer escrever?"
+                        icon="fa-pencil-alt"
+                        iconColor="text-purple-500"
+                        type="textarea"
+                        rows={5}
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        onAIAssist={handleAIAssist}
+                        isAILoading={isAiLoading}
+                    />
+                     <FormField
+                        name="contentType"
+                        label="2. Qual tipo de conteúdo você precisa?"
+                        icon="fa-list-ul"
+                        iconColor="text-purple-500"
+                        type="select"
+                        value={contentType}
+                        onChange={(e) => setContentType(e.target.value)}
+                        options={contentTypes}
+                    />
+                   
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Texto Mágico"
+                        submitIcon="fa-magic"
+                    />
                 </form>
 
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col min-h-[500px] lg:min-h-0">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { generateVideo, checkVideoStatus } from '../services/geminiService';
+import { generateVideo, checkVideoStatus, generateFormExample } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
+import { Type } from '@google/genai';
 
 const VideoToVideoGeneratorPage: React.FC = () => {
     const [prompt, setPrompt] = useState('Transforme a cena num cenário de ficção científica com naves espaciais no céu.');
@@ -11,6 +12,7 @@ const VideoToVideoGeneratorPage: React.FC = () => {
     const [loadingMessage, setLoadingMessage] = useState('');
     const [referenceVideo, setReferenceVideo] = useState<{ file: File, url: string } | null>(null);
     const [referenceImage, setReferenceImage] = useState<{ base64: string, mimeType: string } | null>(null);
+    const [exampleLoading, setExampleLoading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const pollingIntervalRef = useRef<number | null>(null);
 
@@ -92,6 +94,26 @@ const VideoToVideoGeneratorPage: React.FC = () => {
             setError("Por favor, selecione um ficheiro de vídeo válido.");
         }
     };
+
+    const handleFillExample = async () => {
+        setExampleLoading(true);
+        const prompt = "Gere uma ideia criativa e curta para um prompt de transformação de vídeo. Por exemplo, transformar uma cena diurna em noturna ou adicionar um efeito de desenho animado.";
+        const schema = {
+            type: Type.OBJECT,
+            properties: {
+                prompt: { type: Type.STRING, description: "Um prompt criativo e curto." },
+            },
+        };
+        try {
+            const exampleData = await generateFormExample(prompt, schema);
+            setPrompt(exampleData.prompt);
+        } catch (err) {
+            console.error(err);
+            setError("Não foi possível gerar um exemplo.");
+        } finally {
+            setExampleLoading(false);
+        }
+    };
     
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -154,9 +176,14 @@ const VideoToVideoGeneratorPage: React.FC = () => {
                             <label htmlFor="prompt" className="block text-sm font-medium text-gray-700 mb-1">2. Descreva a Transformação</label>
                             <textarea id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} className="w-full light-textarea p-2" required />
                         </div>
-                        <button type="submit" className="w-full btn-primary !mt-6" disabled={isLoading || !referenceVideo}>
-                            {isLoading ? <span className="loading-dots">{loadingMessage || 'A Gerar'}</span> : 'Transformar Vídeo'}
-                        </button>
+                        <div className="flex flex-col sm:flex-row gap-4 !mt-6">
+                            <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
+                                {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                            </button>
+                            <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading || !referenceVideo}>
+                                {isLoading ? <span className="loading-dots">{loadingMessage || 'A Gerar'}</span> : 'Transformar Vídeo'}
+                            </button>
+                        </div>
                     </form>
                 </div>
                 <div className="flex items-center justify-center bg-gray-100 rounded-lg border border-gray-200 p-4 min-h-[400px]">

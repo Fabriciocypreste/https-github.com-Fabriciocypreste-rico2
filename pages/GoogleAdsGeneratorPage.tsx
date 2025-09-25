@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { generateGoogleAds, generateFormExample } from '../services/geminiService';
+import { generateGoogleAds, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import { GoogleAdVariation } from '../types';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const GoogleAdsGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -19,6 +21,7 @@ const GoogleAdsGeneratorPage: React.FC = () => {
     const [adResults, setAdResults] = useState<GoogleAdVariation[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const validateField = (name: keyof typeof formData, value: string): string => {
         if (!value.trim()) {
@@ -31,17 +34,35 @@ const GoogleAdsGeneratorPage: React.FC = () => {
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-        const { id: name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
+        const { name, value } = e.target;
+        setFormData({ ...formData, [name as keyof typeof formData]: value });
         if (errors[name as keyof typeof formData]) {
             setErrors(prev => ({ ...prev, [name]: undefined }));
         }
     };
 
     const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-        const { id: name, value } = e.target;
+        const { name, value } = e.target;
         const error = validateField(name as keyof typeof formData, value);
         setErrors(prev => ({ ...prev, [name]: error || undefined }));
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para uma campanha de Google Ads para "${formData.businessName}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+            if (errors[fieldName]) {
+                setErrors(prev => ({ ...prev, [fieldName]: undefined }));
+            }
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -121,47 +142,84 @@ const GoogleAdsGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form id="google-ad-form" onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-red-500 space-y-6" noValidate>
-                    <div className="space-y-1">
-                        <label htmlFor="businessName" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-briefcase w-6 text-center text-lg mr-2 text-red-500"></i>Nome do Negócio</label>
-                        <input type="text" id="businessName" className={`w-full form-input p-3 text-base ${errors.businessName ? 'form-input--invalid' : ''}`} value={formData.businessName} onChange={handleChange} onBlur={handleBlur} />
-                        {errors.businessName && <p className="text-red-500 text-xs mt-1">{errors.businessName}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <label htmlFor="description" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-align-left w-6 text-center text-lg mr-2 text-red-500"></i>Descrição do Negócio/Produto</label>
-                        <textarea id="description" rows={3} className={`w-full form-textarea p-3 text-base ${errors.description ? 'form-textarea--invalid' : ''}`} value={formData.description} onChange={handleChange} onBlur={handleBlur}></textarea>
-                        {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <label htmlFor="keywords" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-key w-6 text-center text-lg mr-2 text-red-500"></i>Palavras-chave Principais</label>
-                        <input type="text" id="keywords" className={`w-full form-input p-3 text-base ${errors.keywords ? 'form-input--invalid' : ''}`} placeholder="Separadas por vírgula" value={formData.keywords} onChange={handleChange} onBlur={handleBlur} />
-                        {errors.keywords && <p className="text-red-500 text-xs mt-1">{errors.keywords}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <label htmlFor="url" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-link w-6 text-center text-lg mr-2 text-red-500"></i>URL Final</label>
-                        <input type="url" id="url" className={`w-full form-input p-3 text-base ${errors.url ? 'form-input--invalid' : ''}`} placeholder="https://oseusite.com" value={formData.url} onChange={handleChange} onBlur={handleBlur} />
-                        {errors.url && <p className="text-red-500 text-xs mt-1">{errors.url}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <label htmlFor="toneOfVoice" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-microphone-alt w-6 text-center text-lg mr-2 text-red-500"></i>Tom de Voz</label>
-                        <select id="toneOfVoice" className="w-full form-select p-3 text-base" value={formData.toneOfVoice} onChange={handleChange} onBlur={handleBlur}>
-                            <option>Profissional</option><option>Amigável</option><option>Urgente</option><option>Inspirador</option><option>Divertido</option>
-                        </select>
-                    </div>
-
+                    <FormField
+                        name="businessName"
+                        label="Nome do Negócio"
+                        icon="fa-briefcase"
+                        iconColor="text-red-500"
+                        value={formData.businessName}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        error={errors.businessName}
+                        onAIAssist={() => handleAIAssist('businessName', 'Nome do Negócio')}
+                        isAILoading={aiLoadingFields.businessName}
+                    />
+                     <FormField
+                        name="description"
+                        label="Descrição do Negócio/Produto"
+                        icon="fa-align-left"
+                        iconColor="text-red-500"
+                        type="textarea"
+                        rows={3}
+                        value={formData.description}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        error={errors.description}
+                        onAIAssist={() => handleAIAssist('description', 'Descrição do Negócio')}
+                        isAILoading={aiLoadingFields.description}
+                    />
+                    <FormField
+                        name="keywords"
+                        label="Palavras-chave Principais"
+                        icon="fa-key"
+                        iconColor="text-red-500"
+                        value={formData.keywords}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        error={errors.keywords}
+                        placeholder="Separadas por vírgula"
+                        onAIAssist={() => handleAIAssist('keywords', 'Palavras-chave Principais')}
+                        isAILoading={aiLoadingFields.keywords}
+                    />
+                    <FormField
+                        name="url"
+                        label="URL Final"
+                        icon="fa-link"
+                        iconColor="text-red-500"
+                        type="url"
+                        value={formData.url}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        error={errors.url}
+                        placeholder="https://oseusite.com"
+                        onAIAssist={() => handleAIAssist('url', 'URL Final')}
+                        isAILoading={aiLoadingFields.url}
+                    />
+                    <FormField
+                        name="toneOfVoice"
+                        label="Tom de Voz"
+                        icon="fa-microphone-alt"
+                        iconColor="text-red-500"
+                        type="select"
+                        value={formData.toneOfVoice}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        options={['Profissional', 'Amigável', 'Urgente', 'Inspirador', 'Divertido']}
+                    />
+                    
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={() => {}}
                         hideLogo={true}
                     />
                     
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Anúncios</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Anúncios"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div id="ad-results-container" className="space-y-6">
                     {isLoading && (
