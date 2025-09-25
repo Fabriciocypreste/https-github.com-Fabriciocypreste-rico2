@@ -29,6 +29,7 @@ const StatsCard: React.FC<{ icon: string, value: string, label: string }> = ({ i
 const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
     const { studioTools, pricingPlans, testimonials, banners } = content;
     const [activeCategory, setActiveCategory] = useState('Todos');
+    const [searchTerm, setSearchTerm] = useState('');
     const [isBannerModalOpen, setIsBannerModalOpen] = useState(false);
     const [currentBanners, setCurrentBanners] = useState(banners);
 
@@ -36,11 +37,23 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
     const categories = useMemo(() => ['Todos', ...new Set(studioTools.map(tool => tool.category))], [studioTools]);
 
     const filteredTools = useMemo(() => {
-        if (activeCategory === 'Todos') {
-            return studioTools;
+        const lowercasedTerm = searchTerm.toLowerCase().trim();
+
+        const categoryFiltered = activeCategory === 'Todos'
+            ? studioTools
+            : studioTools.filter(tool => tool.category === activeCategory);
+
+        if (!lowercasedTerm) {
+            return categoryFiltered;
         }
-        return studioTools.filter(tool => tool.category === activeCategory);
-    }, [activeCategory, studioTools]);
+
+        return categoryFiltered.filter(tool =>
+            tool.title.toLowerCase().includes(lowercasedTerm) ||
+            tool.description.toLowerCase().includes(lowercasedTerm) ||
+            tool.category.toLowerCase().includes(lowercasedTerm) ||
+            tool.shortTitle.toLowerCase().includes(lowercasedTerm)
+        );
+    }, [activeCategory, studioTools, searchTerm]);
 
     const handleUpdateBanners = (updatedBanners: Banner[]) => {
         setCurrentBanners(updatedBanners);
@@ -59,6 +72,18 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
                     <h2 className="text-4xl font-bold text-[var(--text-headings)] mt-2">O Estúdio de IA Completo</h2>
                     <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">Tudo o que precisa para criar, gerir e escalar o seu marketing, num só lugar.</p>
                     
+                    <div className="relative max-w-2xl mx-auto mt-8">
+                        <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none"></i>
+                        <input
+                            type="text"
+                            placeholder="Pesquisar por nome ou categoria..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full form-input p-4 pl-12 text-base"
+                            aria-label="Pesquisar ferramentas"
+                        />
+                    </div>
+
                     <div className="flex justify-center flex-wrap gap-2 mt-8 mb-12">
                         {categories.map(category => (
                             <button
@@ -76,17 +101,25 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {filteredTools.map((tool) => (
-                            <ToolCard
-                                key={tool.page}
-                                page={tool.page}
-                                onNavigate={onNavigate}
-                                icon={tool.icon}
-                                title={tool.title}
-                                description={tool.description}
-                                className={tool.color}
-                            />
-                        ))}
+                        {filteredTools.length > 0 ? (
+                            filteredTools.map((tool) => (
+                                <ToolCard
+                                    key={tool.page}
+                                    page={tool.page}
+                                    onNavigate={onNavigate}
+                                    icon={tool.icon}
+                                    title={tool.title}
+                                    description={tool.description}
+                                    className={tool.color}
+                                />
+                            ))
+                        ) : (
+                            <div className="col-span-full text-center py-16 text-[var(--text-secondary)]">
+                                <i className="fas fa-search fa-3x mb-4"></i>
+                                <p className="text-xl font-semibold text-[var(--text-headings)]">Nenhuma ferramenta encontrada</p>
+                                <p>Tente ajustar a sua pesquisa ou o filtro de categoria.</p>
+                            </div>
+                        )}
                     </div>
                 </section>
 

@@ -107,6 +107,9 @@ export enum Page {
     ContractGenerator = 'contract-generator',
     VirtualTryOn = 'virtual-try-on',
     AnimatedGifGenerator = 'animated-gif-generator',
+    GenerativeFill = 'generative-fill',
+    InteriorDesigner = 'interior-designer',
+    MagicTextEditor = 'magic-text-editor',
 
     // Itens de papelaria corporativa
     LetterheadGenerator = 'letterhead-generator',

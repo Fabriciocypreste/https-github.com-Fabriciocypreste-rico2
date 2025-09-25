@@ -248,6 +248,21 @@ export const generateTextSuggestion = async (prompt: string): Promise<string> =>
     return response.text;
 };
 
+export const generateMagicText = async (prompt: string, contentType: string): Promise<string> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um assistente de escrita criativo e versátil. Sua tarefa é gerar o seguinte tipo de conteúdo: '${contentType}'. Baseie-se no prompt do usuário. Seja conciso, criativo e direto ao ponto.`;
+    
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+            systemInstruction: systemInstruction,
+        }
+    });
+
+    return response.text;
+};
+
 export const generateLandingPageContent = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<any> => {
     const gemini = getAiClient();
     const prompt = `

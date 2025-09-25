@@ -1,13 +1,13 @@
 import React, { useState, useRef } from 'react';
-import { generateStorybookPages, generateImage, generateFormExample } from '../services/geminiService';
-import HowToUse from '../components/HowToUse';
-import { StorybookPage } from '../types';
+import { generateStorybookPages, generateImage, generateFormExample } from '../../services/geminiService';
+import HowToUse from '../../components/HowToUse';
+import { StorybookPage } from '../../types';
 import { ImageUpload } from '../components/ImageBrandingOptions';
 import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 
 const StorybookGeneratorPage: React.FC = () => {
-    const [prompt, setPrompt] = useState('Uma história sobre um coelho corajoso chamado Leo que procura a cenoura dourada na floresta encantada.');
+    const [prompt, setPrompt] = useState('Um coelho corajoso que procura a cenoura dourada.');
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
     const [pages, setPages] = useState<StorybookPage[]>([]);
@@ -100,10 +100,10 @@ const StorybookGeneratorPage: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl mx-auto">
                      <div className="space-y-2">
                         <label htmlFor="prompt" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-pencil-alt w-6 text-center text-lg mr-2 text-emerald-500"></i>
-                           Descreva sua ideia para a história
+                           <i className="fas fa-lightbulb w-6 text-center text-lg mr-2 text-emerald-500"></i>
+                           Sobre o que será a história?
                         </label>
-                        <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)} rows={3} className="w-full form-textarea p-3 text-base" required />
+                        <input type="text" id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)} className="w-full form-input p-3 text-base" placeholder="Ex: Um dragão amigável com medo de voar" required />
                     </div>
                      
                     <ImageBrandingOptions 

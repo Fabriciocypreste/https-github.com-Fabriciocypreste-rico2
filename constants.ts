@@ -200,6 +200,17 @@ export const studioTools: StudioTool[] = [
         imageUrl: 'https://picsum.photos/seed/avatar/400/300',
         color: 'bg-gradient-to-br from-lime-500 to-emerald-500'
     },
+     // Conteúdo de Texto
+    {
+        page: Page.MagicTextEditor,
+        icon: 'fas fa-magic',
+        title: 'Editor de Texto Mágico',
+        shortTitle: 'Texto Mágico',
+        description: 'Gere rascunhos, ideias, legendas e muito mais a partir de um simples prompt.',
+        category: 'Conteúdo de Texto',
+        imageUrl: 'https://picsum.photos/seed/magic-text/400/300',
+        color: 'bg-gradient-to-br from-purple-500 to-indigo-600'
+    },
     // Conteúdo Visual
     {
         page: Page.ImageGenerator,
@@ -250,6 +261,16 @@ export const studioTools: StudioTool[] = [
         category: 'Conteúdo Visual',
         imageUrl: 'https://picsum.photos/seed/image-edit/400/300',
         color: 'bg-gradient-to-br from-teal-400 to-cyan-500'
+    },
+    {
+        page: Page.GenerativeFill,
+        icon: 'fas fa-fill-drip',
+        title: 'Preenchimento Generativo',
+        shortTitle: 'Preenchimento IA',
+        description: 'Adicione, remova ou modifique partes de uma imagem com IA.',
+        category: 'Conteúdo Visual',
+        imageUrl: 'https://picsum.photos/seed/gen-fill/400/300',
+        color: 'bg-gradient-to-br from-cyan-500 to-blue-600'
     },
     {
         page: Page.BackgroundRemover,
@@ -515,6 +536,17 @@ export const studioTools: StudioTool[] = [
         category: 'Design e Mockups',
         imageUrl: 'https://picsum.photos/seed/slides/400/300',
         color: 'bg-gradient-to-br from-rose-500 to-red-500'
+    },
+    // Design de Ambientes
+    {
+        page: Page.InteriorDesigner,
+        icon: 'fas fa-couch',
+        title: 'Designer de Interiores com IA',
+        shortTitle: 'Designer de Interiores',
+        description: 'Reinvente seus espaços. Envie uma foto e escolha um novo estilo.',
+        category: 'Design de Ambientes',
+        imageUrl: 'https://picsum.photos/seed/interior-design/400/300',
+        color: 'bg-gradient-to-br from-orange-400 to-rose-400'
     },
     // Papelaria
     {

@@ -65,6 +65,9 @@ import HeroSection from './components/HeroSection';
 import LoadingWorkspacePage from './components/LoadingWorkspacePage';
 import VirtualTryOnPage from './pages/VirtualTryOnPage';
 import AnimatedGifGeneratorPage from './pages/AnimatedGifGeneratorPage';
+import GenerativeFillTool from './pages/creative-tools/GenerativeFillTool';
+import InteriorDesignerPage from './pages/InteriorDesignerPage';
+import MagicTextEditorPage from './pages/MagicTextEditorPage';
 
 export type Theme = 'light' | 'dark';
 
@@ -154,6 +157,7 @@ const App: React.FC = () => {
             case Page.PhotoEnhancer: return <PhotoEnhancerTool />;
             case Page.ObjectRemover: return <ObjectRemoverTool />;
             case Page.ImageTranslator: return <ImageTranslatorTool />;
+            case Page.GenerativeFill: return <GenerativeFillTool />;
             case Page.PostSuggestionGenerator: return <PostSuggestionGeneratorPage />;
             case Page.SocialPostGenerator: return <SocialPostGeneratorPage />;
             case Page.GoogleAdsGenerator: return <GoogleAdsGeneratorPage />;
@@ -197,6 +201,8 @@ const App: React.FC = () => {
             case Page.TermsOfService: return <TermsOfServicePage />;
             case Page.VirtualTryOn: return <VirtualTryOnPage />;
             case Page.AnimatedGifGenerator: return <AnimatedGifGeneratorPage />;
+            case Page.InteriorDesigner: return <InteriorDesignerPage />;
+            case Page.MagicTextEditor: return <MagicTextEditorPage />;
             default: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
         }
     };
