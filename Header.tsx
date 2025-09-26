@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Page } from '../types';
-import { Theme } from '../App';
-import LanguageSwitcher from './LanguageSwitcher';
-import { professions } from '../constants/professionsData';
+// FIX: Corrected import path for Theme type.
+import { Theme } from './App';
+import LanguageSwitcher from './components/LanguageSwitcher';
+import { professions } from './constants/professionsData';
 
 interface HeaderProps {
     onNavigate: (page: string) => void;

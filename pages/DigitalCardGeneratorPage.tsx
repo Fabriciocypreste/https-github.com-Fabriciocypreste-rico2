@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const DigitalCardGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const DigitalCardGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um cartão de visita digital para ${formData.name}, ${formData.title} da empresa ${formData.company}`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -53,7 +71,7 @@ const DigitalCardGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie o design de um cartão de visita digital (formato story 9:16). Foto da pessoa em destaque. Nome: "${formData.name}". Cargo: ${formData.title}. Empresa: ${formData.company}. Links para redes sociais (ícones de Instagram, LinkedIn, WhatsApp). Um QR code visível para contacto. O design deve ser moderno, interativo e com estilo ${formData.style}.`;
-            const url = await generateImage(prompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(prompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o cartão digital.');
@@ -97,35 +115,47 @@ const DigitalCardGeneratorPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-teal-500 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <label htmlFor="name" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-user w-6 text-center text-lg mr-2 text-teal-500"></i>
-                               Nome
-                            </label>
-                            <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="title" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-briefcase w-6 text-center text-lg mr-2 text-teal-500"></i>
-                               Cargo
-                            </label>
-                            <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
+                         <FormField
+                            name="name"
+                            label="Nome"
+                            icon="fa-user"
+                            iconColor="text-teal-500"
+                            value={formData.name}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('name', 'Nome')}
+                            isAILoading={aiLoadingFields.name}
+                        />
+                        <FormField
+                            name="title"
+                            label="Cargo"
+                            icon="fa-briefcase"
+                            iconColor="text-teal-500"
+                            value={formData.title}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('title', 'Cargo')}
+                            isAILoading={aiLoadingFields.title}
+                        />
                     </div>
-                    <div className="space-y-2">
-                        <label htmlFor="company" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-building w-6 text-center text-lg mr-2 text-teal-500"></i>
-                           Empresa
-                        </label>
-                        <input type="text" id="company" name="company" value={formData.company} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-palette w-6 text-center text-lg mr-2 text-teal-500"></i>
-                           Estilo Visual
-                        </label>
-                        <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
+                    <FormField
+                        name="company"
+                        label="Empresa"
+                        icon="fa-building"
+                        iconColor="text-teal-500"
+                        value={formData.company}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('company', 'Empresa')}
+                        isAILoading={aiLoadingFields.company}
+                    />
+                     <FormField
+                        name="style"
+                        label="Estilo Visual"
+                        icon="fa-palette"
+                        iconColor="text-teal-500"
+                        value={formData.style}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('style', 'Estilo Visual')}
+                        isAILoading={aiLoadingFields.style}
+                    />
                     <p className="text-xs text-[var(--text-secondary)] !mt-4 p-3 bg-gray-100 dark:bg-black/20 rounded-md border border-gray-200 dark:border-slate-700">A IA irá adicionar uma foto de perfil, ícones de redes sociais e um QR code automaticamente ao design.</p>
                     
                     <ImageBrandingOptions
@@ -133,14 +163,13 @@ const DigitalCardGeneratorPage: React.FC = () => {
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Cartão</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Cartão"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}

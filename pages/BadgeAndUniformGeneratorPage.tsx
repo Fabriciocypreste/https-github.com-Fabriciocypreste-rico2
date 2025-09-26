@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { generateMockupImage, generateFormExample } from '../services/geminiService';
+import { generateMockupImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import BackButton from '../components/BackButton';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const BadgeAndUniformGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -16,14 +18,31 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
     const [exampleLoading, setExampleLoading] = useState(false);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
-    
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um mockup de ${formData.productType}`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            // FIX: Corrected the console.error call and added full error handling.
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
+    };
+
     const handleFillExample = async () => {
         setExampleLoading(true);
-        const prompt = "Gere um exemplo criativo para um mockup de uma t-shirt preta de uma banda de rock.";
+        const prompt = "Gere um exemplo criativo para um mockup de um uniforme de polo para uma empresa de tecnologia.";
         const schema = {
             type: Type.OBJECT,
             properties: {
@@ -46,7 +65,7 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!logoImage) {
-            setError("Por favor, carregue uma imagem do seu logótipo/design.");
+            setError("Por favor, carregue uma imagem de logótipo/design para aplicar.");
             return;
         }
         setIsLoading(true);
@@ -70,7 +89,7 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
         try {
             const response = await fetch(imageUrl);
             const blob = await response.blob();
-            const fileName = "mockup_cracha_uniforme.png";
+            const fileName = "badge_uniform_publixy.png";
             if (action === 'save') {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -84,7 +103,7 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
 
     const tutorialSteps = [
         { icon: 'fa-upload', title: 'Carregue seu Logótipo', description: 'Faça upload da arte que será aplicada no crachá ou uniforme.' },
-        { icon: 'fa-id-badge', title: 'Escolha o Produto', description: 'Selecione o tipo de produto e descreva a cena onde ele deve aparecer.' },
+        { icon: 'fa-id-badge', title: 'Descreva o Mockup', description: 'Defina o produto (crachá, camisa polo, etc.) e a cena onde ele deve aparecer.' },
         { icon: 'fa-download', title: 'Gere e Baixe', description: 'A IA criará um mockup realista com seu logótipo aplicado, pronto para usar.' }
     ];
 
@@ -101,45 +120,52 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                     <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-slate-500 space-y-6">
-                        <div className="space-y-2">
-                            <label htmlFor="productType" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-box w-6 text-center text-lg mr-2 text-slate-500"></i>Produto</label>
-                            <select id="productType" name="productType" value={formData.productType} onChange={handleChange} className="w-full form-select p-3 text-base">
-                                <option value="Crachá de identificação vertical">Crachá Vertical</option>
-                                <option value="T-shirt branca de algodão">T-shirt Branca</option>
-                                <option value="Camisa polo preta">Camisa Polo Preta</option>
-                                 <option value="Avental de cozinha">Avental</option>
-                            </select>
-                        </div>
-
-                         <div className="space-y-2">
-                            <label htmlFor="scene" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-slate-500"></i>Cena / Ambiente</label>
-                            <textarea id="scene" name="scene" value={formData.scene} onChange={handleChange} rows={3} className="w-full form-textarea p-3 text-base" required />
-                        </div>
+                        <FormField 
+                            name="productType" 
+                            label="Produto" 
+                            icon="fa-id-badge"
+                            iconColor="text-slate-500" 
+                            value={formData.productType} 
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('productType', 'Produto')}
+                            isAILoading={aiLoadingFields.productType}
+                        />
+                        <FormField 
+                            name="scene" 
+                            label="Cena / Ambiente" 
+                            icon="fa-image"
+                            iconColor="text-slate-500" 
+                            type="textarea"
+                            rows={3}
+                            value={formData.scene} 
+                            onChange={handleChange} 
+                            onAIAssist={() => handleAIAssist('scene', 'Cena / Ambiente')}
+                            isAILoading={aiLoadingFields.scene}
+                        />
 
                         <ImageBrandingOptions
                             onReferenceImageChange={setReferenceImage}
                             onLogoImageChange={setLogoImage}
                         />
 
-                        <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                            <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                                {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                            </button>
-                            <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading || !logoImage}>
-                                {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Mockup</>}
-                            </button>
-                        </div>
+                        <FormButtonGroup 
+                            onFillExample={handleFillExample} 
+                            isExampleLoading={exampleLoading} 
+                            isSubmitting={isLoading} 
+                            submitText="Gerar Mockup" 
+                            submitIcon="fa-magic-wand-sparkles" 
+                        />
                     </form>
 
                     <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
-                        {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar mockup</div></div>}
+                        {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar mockup...</div></div>}
                         {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
                         {imageUrl ? (
                             <>
                                 <img src={imageUrl} alt="Mockup gerado" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
                                 <div className="flex items-center space-x-2 mt-4">
-                                    <button onClick={() => handleAction('save')} className="btn-secondary text-sm"><i className="fas fa-save mr-2"></i>Salvar</button>
-                                    <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm"><i className="fas fa-share-alt mr-2"></i>Partilhar</button>
+                                    <button onClick={() => handleAction('save')} className="btn-secondary text-sm">Salvar</button>
+                                    <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm">Partilhar</button>
                                 </div>
                             </>
                         ) : ( !isLoading && !error &&

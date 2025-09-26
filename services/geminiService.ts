@@ -1,6 +1,6 @@
 import { GoogleGenAI, GenerateContentResponse, Type, Modality, Chat } from "@google/genai";
 // FIX: Changed import to a relative path.
-import { PostSuggestion, GoogleAdVariation, StorybookPage, DesignElement } from "../types";
+import { PostSuggestion, GoogleAdVariation, StorybookPage, DesignElement, GameConcept } from "../types";
 
 const API_KEY = process.env.API_KEY;
 
@@ -19,7 +19,7 @@ const getAiClient = (): GoogleGenAI => {
     }
     if (!API_KEY) {
         console.error("A variável de ambiente API_KEY não está definida. A funcionalidade de IA está desativada.");
-        throw new Error("A chave API do Google AI não está configurada. Por favor, configure a variável de ambiente API_KEY na sua plataforma de hospedagem para usar as funcionalidades de IA.");
+        throw new Error("A chave API da Publixy AI não está configurada. Por favor, configure a variável de ambiente API_KEY na sua plataforma de hospedagem para usar as funcionalidades de IA.");
     }
     ai = new GoogleGenAI({ apiKey: API_KEY });
     return ai;
@@ -33,7 +33,7 @@ const safeJsonParse = (jsonString: string) => {
         const cleanedString = jsonString.replace(/^```json\s*|```\s*$/g, '');
         return JSON.parse(cleanedString);
     } catch (e) {
-        console.error("Falha ao analisar a resposta do Gemini como JSON", e);
+        console.error("Falha ao analisar a resposta da IA da Publixy como JSON", e);
         console.error("String JSON inválida:", jsonString);
         throw new Error("A resposta da IA não estava no formato JSON esperado.");
     }
@@ -157,7 +157,7 @@ const addLogoToImage = async (baseImage: { base64: string; mimeType: string }, l
     throw new Error(textResponse);
 };
 
-export const generateImage = async (prompt: string, aspectRatio: string = '1:1', image?: { base64: string; mimeType: string }, logo?: { base64: string; mimeType: string }): Promise<string> => {
+export const generateImage = async (prompt: string, aspectRatio: string = '1:1', image?: { base64: string; mimeType: string }, logo?: { base64: string; mimeType: string }, styleSuffix?: string | null): Promise<string> => {
     const gemini = getAiClient();
     let finalPrompt = prompt;
 
@@ -166,8 +166,11 @@ export const generateImage = async (prompt: string, aspectRatio: string = '1:1',
         finalPrompt = `Crie uma nova imagem. Use a seguinte descrição como base: "${description}". Incorpore também estas instruções adicionais: "${prompt}".`;
     }
 
-    finalPrompt += ', estilo fotografia comercial, alta qualidade, focado no produto, iluminação de estúdio';
-
+    if (styleSuffix !== null) {
+        const suffix = styleSuffix || ', estilo fotografia comercial, alta qualidade, focado no produto, iluminação de estúdio';
+        finalPrompt += suffix;
+    }
+    
     const response = await gemini.models.generateImages({
         model: 'imagen-4.0-generate-001',
         prompt: finalPrompt,
@@ -495,6 +498,36 @@ export const generateStorybookPages = async (prompt: string): Promise<StorybookP
                     },
                     required: ["page_text", "image_prompt"]
                 }
+            }
+        }
+    });
+
+    return safeJsonParse(response.text);
+};
+
+export const generateGameConcept = async (formData: { [key: string]: string }): Promise<GameConcept> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um criador de jogos infantis criativo e detalhista. Sua tarefa é criar um conceito de jogo completo e divertido com base nas informações do usuário. Retorne a resposta em formato JSON.`;
+    const userPrompt = `Crie um ${formData.gameType} com o tema: "${formData.theme}". Para a faixa etária de ${formData.ageGroup} anos. Para ${formData.players} jogadores. O jogo deve ser fácil de entender e divertido.`;
+
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                    name: { type: Type.STRING, description: "Um nome criativo para o jogo." },
+                    objective: { type: Type.STRING, description: "O objetivo principal do jogo, em uma frase." },
+                    rules: { type: Type.STRING, description: "Uma lista de 3 a 5 regras simples, separadas por quebra de linha." },
+                    components: { type: Type.STRING, description: "Uma lista dos componentes necessários para jogar (ex: 1 tabuleiro, 4 peões, 1 dado), separada por quebra de linha." },
+                    backstory: { type: Type.STRING, description: "Uma pequena história de fundo (1-2 frases) que introduz o tema do jogo." },
+                    visual_prompt: { type: Type.STRING, description: "Um prompt para uma IA gerar uma imagem que represente o jogo (um personagem ou o tabuleiro)." },
+                    gameType: { type: Type.STRING }
+                },
+                required: ["name", "objective", "rules", "components", "backstory", "visual_prompt", "gameType"]
             }
         }
     });

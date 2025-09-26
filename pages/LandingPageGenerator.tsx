@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateLandingPageContent, generateFormExample } from '../services/geminiService';
+import { generateLandingPageContent, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 type FormFields = {
     businessName: string;
@@ -20,22 +22,38 @@ const LandingPageGenerator: React.FC = () => {
     const [formData, setFormData] = useState<FormFields>({
         businessName: 'Cursos de Fotografia Online',
         description: 'Ensinamos fotógrafos amadores a tirar fotos profissionais.',
-        headline: '',
-        subheadline: '',
-        ctaButton: '',
-        problemTitle: '',
-        solutionTitle: '',
-        benefit1: '',
-        testimonial: ''
+        headline: 'Capture o Mundo Como um Profissional',
+        subheadline: 'Aprenda as técnicas e segredos para transformar suas fotos com nossos cursos práticos e diretos.',
+        ctaButton: 'Quero Fotografar Melhor',
+        problemTitle: 'Suas fotos não têm o impacto que você gostaria?',
+        solutionTitle: 'Nós temos a solução para você.',
+        benefit1: 'Aulas 100% práticas e com feedback individual.',
+        testimonial: "'Este curso mudou completamente minha forma de ver a fotografia. Recomendo!' - Joana S."
     });
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
     const [outputHtml, setOutputHtml] = useState('');
     const [error, setError] = useState('');
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof FormFields, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setFormData({ ...formData, [e.target.id]: e.target.value });
+        setFormData({ ...formData, [e.target.name as keyof FormFields]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof FormFields, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para uma landing page sobre "${formData.businessName}: ${formData.description}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -126,32 +144,26 @@ const LandingPageGenerator: React.FC = () => {
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-teal-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="businessName" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-briefcase w-6 text-center text-lg mr-2 text-teal-500"></i>Nome do Negócio / Produto</label>
-                        <input type="text" id="businessName" value={formData.businessName} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Cursos de Fotografia Online" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="description" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-align-left w-6 text-center text-lg mr-2 text-teal-500"></i>Breve Descrição</label>
-                        <textarea id="description" value={formData.description} onChange={handleChange} rows={3} className="w-full form-textarea p-3 text-base" placeholder="Ex: Ensinamos fotógrafos amadores a tirar fotos profissionais." required></textarea>
-                    </div>
+                    <FormField name="businessName" label="Nome do Negócio / Produto" icon="fa-briefcase" iconColor="text-teal-500" value={formData.businessName} onChange={handleChange} onAIAssist={() => handleAIAssist('businessName', 'Nome do Negócio')} isAILoading={aiLoadingFields.businessName} />
+                    <FormField name="description" label="Breve Descrição" icon="fa-align-left" iconColor="text-teal-500" type="textarea" rows={3} value={formData.description} onChange={handleChange} onAIAssist={() => handleAIAssist('description', 'Descrição')} isAILoading={aiLoadingFields.description} />
 
                     <div className="!mt-6 space-y-4">
                         <h3 className="text-teal-600 dark:text-teal-400 font-bold border-b border-teal-500/20 pb-2">1. Cabeçalho (Hero Section)</h3>
-                        <div className="space-y-2"><label htmlFor="headline" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-heading w-6 text-center text-lg mr-2 text-teal-500"></i>Título Principal (H1)</label><input type="text" id="headline" value={formData.headline} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Título que agarra a atenção" /></div>
-                        <div className="space-y-2"><label htmlFor="subheadline" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-paragraph w-6 text-center text-lg mr-2 text-teal-500"></i>Subtítulo</label><textarea id="subheadline" value={formData.subheadline} onChange={handleChange} rows={2} className="w-full form-textarea p-3 text-base" placeholder="Texto de apoio que complementa o título"></textarea></div>
-                        <div className="space-y-2"><label htmlFor="ctaButton" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-mouse-pointer w-6 text-center text-lg mr-2 text-teal-500"></i>Texto do Botão (CTA)</label><input type="text" id="ctaButton" value={formData.ctaButton} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Quero saber mais!" /></div>
+                        <FormField name="headline" label="Título Principal (H1)" icon="fa-heading" iconColor="text-teal-500" value={formData.headline} onChange={handleChange} onAIAssist={() => handleAIAssist('headline', 'Título Principal')} isAILoading={aiLoadingFields.headline} />
+                        <FormField name="subheadline" label="Subtítulo" icon="fa-paragraph" iconColor="text-teal-500" type="textarea" rows={2} value={formData.subheadline} onChange={handleChange} onAIAssist={() => handleAIAssist('subheadline', 'Subtítulo')} isAILoading={aiLoadingFields.subheadline} />
+                        <FormField name="ctaButton" label="Texto do Botão (CTA)" icon="fa-mouse-pointer" iconColor="text-teal-500" value={formData.ctaButton} onChange={handleChange} onAIAssist={() => handleAIAssist('ctaButton', 'Texto do Botão')} isAILoading={aiLoadingFields.ctaButton} />
                     </div>
 
                      <div className="!mt-6 space-y-4">
                          <h3 className="text-teal-600 dark:text-teal-400 font-bold border-b border-teal-500/20 pb-2">2. Problema & Solução</h3>
-                         <div className="space-y-2"><label htmlFor="problemTitle" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-exclamation-circle w-6 text-center text-lg mr-2 text-teal-500"></i>Título da Secção do Problema</label><input type="text" id="problemTitle" value={formData.problemTitle} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: As suas fotos não têm impacto?" /></div>
-                         <div className="space-y-2"><label htmlFor="solutionTitle" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-check-circle w-6 text-center text-lg mr-2 text-teal-500"></i>Título da Secção da Solução</label><input type="text" id="solutionTitle" value={formData.solutionTitle} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Transforme as suas fotos com o nosso método" /></div>
-                         <div className="space-y-2"><label htmlFor="benefit1" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-star w-6 text-center text-lg mr-2 text-teal-500"></i>Benefício Principal</label><input type="text" id="benefit1" value={formData.benefit1} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Aulas práticas e diretas ao ponto" /></div>
+                         <FormField name="problemTitle" label="Título da Secção do Problema" icon="fa-exclamation-circle" iconColor="text-teal-500" value={formData.problemTitle} onChange={handleChange} onAIAssist={() => handleAIAssist('problemTitle', 'Título do Problema')} isAILoading={aiLoadingFields.problemTitle} />
+                         <FormField name="solutionTitle" label="Título da Secção da Solução" icon="fa-check-circle" iconColor="text-teal-500" value={formData.solutionTitle} onChange={handleChange} onAIAssist={() => handleAIAssist('solutionTitle', 'Título da Solução')} isAILoading={aiLoadingFields.solutionTitle} />
+                         <FormField name="benefit1" label="Benefício Principal" icon="fa-star" iconColor="text-teal-500" value={formData.benefit1} onChange={handleChange} onAIAssist={() => handleAIAssist('benefit1', 'Benefício Principal')} isAILoading={aiLoadingFields.benefit1} />
                      </div>
 
                      <div className="!mt-6 space-y-4">
                         <h3 className="text-teal-600 dark:text-teal-400 font-bold border-b border-teal-500/20 pb-2">3. Prova Social</h3>
-                        <div className="space-y-2"><label htmlFor="testimonial" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-comment-dots w-6 text-center text-lg mr-2 text-teal-500"></i>Depoimento de Cliente</label><textarea id="testimonial" value={formData.testimonial} onChange={handleChange} rows={2} className="w-full form-textarea p-3 text-base" placeholder="Ex: 'Este curso mudou a minha forma de fotografar!'"></textarea></div>
+                        <FormField name="testimonial" label="Depoimento de Cliente" icon="fa-comment-dots" iconColor="text-teal-500" type="textarea" rows={2} value={formData.testimonial} onChange={handleChange} onAIAssist={() => handleAIAssist('testimonial', 'Depoimento de Cliente')} isAILoading={aiLoadingFields.testimonial} />
                      </div>
 
                     <ImageBrandingOptions
@@ -160,14 +172,7 @@ const LandingPageGenerator: React.FC = () => {
                         hideLogo={true}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-bolt mr-2"></i>Gerar Landing Page</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Landing Page" submitIcon="fa-bolt" />
                 </form>
                 <div id="lp-output" className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg lg:max-h-[120vh] overflow-y-auto shadow-md">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400 py-16"><div className="loading-dots text-2xl">A gerar página</div></div>}

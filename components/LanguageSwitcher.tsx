@@ -73,7 +73,7 @@ const LanguageSwitcher: React.FC = () => {
         <div ref={dropdownRef} className="relative">
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-12 h-10 rounded-full flex items-center justify-center bg-gray-200/70 dark:bg-slate-800 transition-colors"
+                className="w-12 h-10 rounded-full flex items-center justify-center bg-white transition-colors"
                 aria-label="Change language"
             >
                 <img

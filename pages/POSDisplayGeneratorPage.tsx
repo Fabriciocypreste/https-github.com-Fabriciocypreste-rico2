@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const POSDisplayGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const POSDisplayGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um display de PDV para o produto "${formData.product}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -95,36 +113,17 @@ const POSDisplayGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-green-500 space-y-6">
-                     <div className="space-y-2">
-                        <label htmlFor="product" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-box w-6 text-center text-lg mr-2 text-green-500"></i>Produto em Destaque</label>
-                        <input type="text" id="product" name="product" value={formData.product} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="type" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-store-alt w-6 text-center text-lg mr-2 text-green-500"></i>Tipo de Material</label>
-                        <input type="text" id="type" name="type" value={formData.type} onChange={handleChange} className="w-full form-input p-3" placeholder="Ex: Display de chão, wobbler de prateleira" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="campaign" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-bullhorn w-6 text-center text-lg mr-2 text-green-500"></i>Campanha / Slogan</label>
-                        <input type="text" id="campaign" name="campaign" value={formData.campaign} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-green-500"></i>Estilo Visual</label>
-                        <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
+                     <FormField name="product" label="Produto em Destaque" icon="fa-box" iconColor="text-green-500" value={formData.product} onChange={handleChange} onAIAssist={() => handleAIAssist('product', 'Produto em Destaque')} isAILoading={aiLoadingFields.product} />
+                     <FormField name="type" label="Tipo de Material" icon="fa-store-alt" iconColor="text-green-500" value={formData.type} onChange={handleChange} placeholder="Ex: Display de chão, wobbler de prateleira" onAIAssist={() => handleAIAssist('type', 'Tipo de Material')} isAILoading={aiLoadingFields.type} />
+                     <FormField name="campaign" label="Campanha / Slogan" icon="fa-bullhorn" iconColor="text-green-500" value={formData.campaign} onChange={handleChange} onAIAssist={() => handleAIAssist('campaign', 'Campanha / Slogan')} isAILoading={aiLoadingFields.campaign} />
+                     <FormField name="style" label="Estilo Visual" icon="fa-palette" iconColor="text-green-500" value={formData.style} onChange={handleChange} onAIAssist={() => handleAIAssist('style', 'Estilo Visual')} isAILoading={aiLoadingFields.style} />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Display</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Display" submitIcon="fa-magic-wand-sparkles" />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}

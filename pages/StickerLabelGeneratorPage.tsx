@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const StickerLabelGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -16,9 +18,25 @@ const StickerLabelGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para uma etiqueta para o produto "${formData.productName}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -92,23 +110,28 @@ const StickerLabelGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-green-500 space-y-6">
-                     <div className="space-y-2">
-                        <label htmlFor="productName" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-box-open w-6 text-center text-lg mr-2 text-green-500"></i>Nome do Produto</label>
-                        <input type="text" id="productName" name="productName" value={formData.productName} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
+                     <FormField name="productName" label="Nome do Produto" icon="fa-box-open" iconColor="text-green-500" value={formData.productName} onChange={handleChange} onAIAssist={() => handleAIAssist('productName', 'Nome do Produto')} isAILoading={aiLoadingFields.productName} />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                           <label htmlFor="shape" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-shapes w-6 text-center text-lg mr-2 text-green-500"></i>Formato</label>
-                           <select id="shape" name="shape" value={formData.shape} onChange={handleChange} className="w-full form-select p-3">
-                               <option value="redondo">Redondo</option>
-                               <option value="quadrado">Quadrado</option>
-                               <option value="retangular">Retangular</option>
-                           </select>
-                        </div>
-                         <div className="space-y-2">
-                            <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-green-500"></i>Estilo Visual</label>
-                            <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
+                        <FormField
+                            name="shape"
+                            label="Formato"
+                            icon="fa-shapes"
+                            iconColor="text-green-500"
+                            type="select"
+                            value={formData.shape}
+                            onChange={handleChange}
+                            options={['redondo', 'quadrado', 'retangular']}
+                        />
+                         <FormField
+                            name="style"
+                            label="Estilo Visual"
+                            icon="fa-palette"
+                            iconColor="text-green-500"
+                            value={formData.style}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('style', 'Estilo Visual')}
+                            isAILoading={aiLoadingFields.style}
+                        />
                     </div>
 
                     <ImageBrandingOptions
@@ -116,14 +139,7 @@ const StickerLabelGeneratorPage: React.FC = () => {
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Etiqueta</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Etiqueta" submitIcon="fa-magic-wand-sparkles" />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const MascotGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const MascotGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+    
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um mascote de ${formData.animal} no estilo ${formData.style}`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -51,7 +69,7 @@ const MascotGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um mascote no estilo ${formData.style}. O mascote é um(a) ${formData.animal} com as cores ${formData.colors} e ${formData.accessories}. O fundo deve ser simples e branco para fácil recorte. Estilo de desenho animado, vetorial, amigável.`;
-            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o mascote.');
@@ -94,38 +112,59 @@ const MascotGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-orange-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="animal" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-dragon w-6 text-center text-lg mr-2 text-orange-500"></i>Animal / Criatura</label>
-                        <input type="text" id="animal" name="animal" value={formData.animal} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-orange-500"></i>Estilo Visual</label>
-                        <select id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-select p-3 text-base">
-                            <option>Cartoon 3D</option><option>Vetor Minimalista</option><option>Desenho Animado Clássico</option><option>Aquarela</option>
-                        </select>
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="colors" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-swatchbook w-6 text-center text-lg mr-2 text-orange-500"></i>Cores Principais</label>
-                        <input type="text" id="colors" name="colors" value={formData.colors} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="accessories" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-secret w-6 text-center text-lg mr-2 text-orange-500"></i>Acessórios / Roupas</label>
-                        <input type="text" id="accessories" name="accessories" value={formData.accessories} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                    </div>
+                    <FormField
+                        name="animal"
+                        label="Animal / Criatura"
+                        icon="fa-dragon"
+                        iconColor="text-orange-500"
+                        value={formData.animal}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('animal', 'Animal / Criatura')}
+                        isAILoading={aiLoadingFields.animal}
+                    />
+                    <FormField
+                        name="style"
+                        label="Estilo Visual"
+                        icon="fa-palette"
+                        iconColor="text-orange-500"
+                        type="select"
+                        value={formData.style}
+                        onChange={handleChange}
+                        options={['Cartoon 3D', 'Vetor Minimalista', 'Desenho Animado Clássico', 'Aquarela']}
+                    />
+                    <FormField
+                        name="colors"
+                        label="Cores Principais"
+                        icon="fa-swatchbook"
+                        iconColor="text-orange-500"
+                        value={formData.colors}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('colors', 'Cores Principais')}
+                        isAILoading={aiLoadingFields.colors}
+                    />
+                    <FormField
+                        name="accessories"
+                        label="Acessórios / Roupas"
+                        icon="fa-user-secret"
+                        iconColor="text-orange-500"
+                        value={formData.accessories}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('accessories', 'Acessórios / Roupas')}
+                        isAILoading={aiLoadingFields.accessories}
+                    />
                     
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : 'Gerar Mascote'}
-                        </button>
-                    </div>
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Mascote"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A dar vida ao seu mascote</div></div>}

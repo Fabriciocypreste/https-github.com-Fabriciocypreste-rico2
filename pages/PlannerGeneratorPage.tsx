@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const PlannerGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const PlannerGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para uma capa de ${formData.type} para o ano de ${formData.year}`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
     
     const handleFillExample = async () => {
@@ -96,40 +114,18 @@ const PlannerGeneratorPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-sky-500 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                           <label htmlFor="type" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-book-open w-6 text-center text-lg mr-2 text-sky-500"></i>Tipo</label>
-                           <select id="type" name="type" value={formData.type} onChange={handleChange} className="w-full form-select p-3">
-                               <option>Agenda</option>
-                               <option>Calendário</option>
-                           </select>
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="year" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-calendar-alt w-6 text-center text-lg mr-2 text-sky-500"></i>Ano</label>
-                            <input type="text" id="year" name="year" value={formData.year} onChange={handleChange} className="w-full form-input p-3" required />
-                        </div>
+                         <FormField name="type" label="Tipo" icon="fa-book-open" iconColor="text-sky-500" type="select" value={formData.type} onChange={handleChange} options={['Agenda', 'Calendário']} />
+                        <FormField name="year" label="Ano" icon="fa-calendar-alt" iconColor="text-sky-500" value={formData.year} onChange={handleChange} onAIAssist={() => handleAIAssist('year', 'Ano')} isAILoading={aiLoadingFields.year} />
                     </div>
-                     <div className="space-y-2">
-                        <label htmlFor="theme" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-sky-500"></i>Tema / Estilo Visual</label>
-                        <input type="text" id="theme" name="theme" value={formData.theme} onChange={handleChange} className="w-full form-input p-3" required />
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="brandName" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-building w-6 text-center text-lg mr-2 text-sky-500"></i>Nome da Marca (Opcional)</label>
-                        <input type="text" id="brandName" name="brandName" value={formData.brandName} onChange={handleChange} className="w-full form-input p-3" />
-                    </div>
+                     <FormField name="theme" label="Tema / Estilo Visual" icon="fa-palette" iconColor="text-sky-500" value={formData.theme} onChange={handleChange} onAIAssist={() => handleAIAssist('theme', 'Tema')} isAILoading={aiLoadingFields.theme} />
+                     <FormField name="brandName" label="Nome da Marca (Opcional)" icon="fa-building" iconColor="text-sky-500" value={formData.brandName} onChange={handleChange} onAIAssist={() => handleAIAssist('brandName', 'Nome da Marca')} isAILoading={aiLoadingFields.brandName} />
                     
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Capa</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Capa" submitIcon="fa-magic-wand-sparkles" />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}

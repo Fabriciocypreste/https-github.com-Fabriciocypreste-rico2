@@ -95,7 +95,7 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
                         </a>
                     </div>
                     <div className="relative z-10 mt-12 lg:mt-0">
-                        <img src="https://sdmntpreastus2.oaiusercontent.com/files/00000000-34a0-61f6-b1f6-b026ceb998de/raw?se=2025-09-25T17%3A33%3A26Z&sp=r&sv=2024-08-04&sr=b&scid=d4499409-0ead-5707-97ad-0d720dac3a3d&skoid=24a7dec3-38fc-4904-b888-8abe0855c442&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2025-09-24T21%3A36%3A00Z&ske=2025-09-25T21%3A36%3A00Z&sks=b&skv=2024-08-04&sig=wyQcujtueX3d7bmUR4xR0nv9XsBuhkmexVQ61u2tnTM%3D" alt="Programa de Afiliados Publixy" className="rounded-2xl shadow-2xl w-full max-w-lg mx-auto lg:max-w-none h-auto object-cover border-4 border-white/10" />
+                        <img src="https://rmjconcept.com/banner/ba" alt="Programa de Afiliados Publixy" className="rounded-2xl shadow-2xl w-full max-w-lg mx-auto lg:max-w-none h-auto object-cover border-4 border-white/10" />
                         <div className="absolute -top-4 -left-4 sm:-left-8 bg-purple-500 text-white rounded-full p-4 flex flex-col items-center justify-center font-bold shadow-lg text-center leading-none">
                             <span className="text-3xl">15%</span>
                             <span className="text-xs uppercase tracking-wider">Recorrente</span>
@@ -175,12 +175,8 @@ const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
                     {studioTools.filter(t => [Page.MetaAdsGenerator, Page.VideoGenerator, Page.ImageGenerator, Page.LandingPage].includes(t.page as Page)).map(tool => (
                         <ToolCard
                             key={tool.page}
-                            page={tool.page}
+                            tool={tool}
                             onNavigate={onNavigate}
-                            icon={tool.icon}
-                            title={tool.title}
-                            description={tool.description}
-                            className={tool.color}
                         />
                     ))}
                 </div>

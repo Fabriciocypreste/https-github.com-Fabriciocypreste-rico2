@@ -37,6 +37,14 @@ const app = !firebase.apps.length ? firebase.initializeApp(firebaseConfig) : fir
 const auth = firebase.auth(app);
 const db = firebase.firestore(app);
 
+// FIX: Explicitly set auth persistence to 'none' (in-memory) to prevent
+// "operation-not-supported-in-this-environment" errors in environments
+// where web storage is unavailable or restricted.
+auth.setPersistence(firebase.auth.Auth.Persistence.NONE)
+  .catch((error) => {
+    console.error("Error setting Firebase auth persistence:", error);
+  });
+
 // --- AUTH FUNCTIONS ---
 
 export const onAuthChange = (callback: (user: User | null) => void) => {

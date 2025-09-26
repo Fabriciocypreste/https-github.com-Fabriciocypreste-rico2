@@ -72,7 +72,7 @@ const SocialPostGeneratorPage: React.FC = () => {
         const finalPrompt = `Crie uma arte para redes sociais (formato story 9:16). O fundo deve ser: ${formData.backgroundPrompt}. Sobreponha o seguinte texto de forma legível e estilizada: Título principal: "${formData.mainText}". Chamada para ação: "${formData.cta}". Inclua discretamente o nome da marca: "${formData.brandName}". O estilo deve ser moderno, vibrante e profissional.`;
 
         try {
-            const url = await generateImage(finalPrompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(finalPrompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a arte.');

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateMockupImage, generateFormExample } from '../services/geminiService';
+import { generateMockupImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const SouvenirGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -15,9 +17,25 @@ const SouvenirGeneratorPage: React.FC = () => {
     const [exampleLoading, setExampleLoading] = useState(false);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um mockup de uma lembrança do tipo "${formData.productType}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
     
     const handleFillExample = async () => {
@@ -98,35 +116,15 @@ const SouvenirGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-pink-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="productType" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                            <i className="fas fa-box w-6 text-center text-lg mr-2 text-pink-500"></i>
-                            Produto
-                        </label>
-                        <input type="text" id="productType" name="productType" value={formData.productType} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Caneca de cerâmica branca" required />
-                    </div>
-
-                     <div className="space-y-2">
-                        <label htmlFor="scene" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                            <i className="fas fa-image w-6 text-center text-lg mr-2 text-pink-500"></i>
-                            Cena / Ambiente
-                        </label>
-                        <textarea id="scene" name="scene" value={formData.scene} onChange={handleChange} rows={3} className="w-full form-textarea p-3 text-base" placeholder="Ex: Numa mesa de madeira ao lado de uma janela" required />
-                    </div>
+                    <FormField name="productType" label="Produto" icon="fa-box" iconColor="text-pink-500" value={formData.productType} onChange={handleChange} placeholder="Ex: Caneca de cerâmica branca" onAIAssist={() => handleAIAssist('productType', 'Produto')} isAILoading={aiLoadingFields.productType} />
+                    <FormField name="scene" label="Cena / Ambiente" icon="fa-image" iconColor="text-pink-500" type="textarea" rows={3} value={formData.scene} onChange={handleChange} placeholder="Ex: Numa mesa de madeira ao lado de uma janela" onAIAssist={() => handleAIAssist('scene', 'Cena / Ambiente')} isAILoading={aiLoadingFields.scene} />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading || !logoImage}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Mockup</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Mockup" submitIcon="fa-magic-wand-sparkles" />
                 </form>
 
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">

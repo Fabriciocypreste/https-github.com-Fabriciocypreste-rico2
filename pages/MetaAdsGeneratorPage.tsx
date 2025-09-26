@@ -62,7 +62,7 @@ const MetaAdsGeneratorPage: React.FC = () => {
                 setErrors(prev => ({ ...prev, [fieldName]: undefined }));
             }
         } catch (err) {
-            // FIX: Explicitly convert fieldName to a string to prevent implicit conversion errors.
+            // FIX: Explicitly cast fieldName to a string to prevent implicit conversion errors.
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {

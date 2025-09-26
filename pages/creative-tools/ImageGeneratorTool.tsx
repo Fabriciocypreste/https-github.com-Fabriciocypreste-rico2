@@ -310,5 +310,4 @@ const ImageGeneratorTool: React.FC = () => {
         </div>
     );
 };
-// FIX: Added default export to the ImageGeneratorTool component.
 export default ImageGeneratorTool;

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const CoverPhotoGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +19,25 @@ const CoverPhotoGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para uma capa de ${formData.platform} com o tema "${formData.theme}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -51,7 +69,7 @@ const CoverPhotoGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie uma imagem de capa para ${formData.platform} (formato 16:9). O tema é "${formData.theme}". Inclua o texto principal "${formData.mainText}" de forma proeminente e legível. O estilo deve ser ${formData.style}.`;
-            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a capa.');
@@ -94,38 +112,59 @@ const CoverPhotoGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-indigo-500 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="platform" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-check-square w-6 text-center text-lg mr-2 text-indigo-500"></i>Plataforma</label>
-                        <select id="platform" name="platform" value={formData.platform} onChange={handleChange} className="w-full form-select p-3 text-base">
-                            <option>YouTube</option><option>Facebook</option>
-                        </select>
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="theme" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-lightbulb w-6 text-center text-lg mr-2 text-indigo-500"></i>Tema / Assunto</label>
-                        <input type="text" id="theme" name="theme" value={formData.theme} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="mainText" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-heading w-6 text-center text-lg mr-2 text-indigo-500"></i>Texto Principal</label>
-                        <input type="text" id="mainText" name="mainText" value={formData.mainText} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-indigo-500"></i>Estilo Visual</label>
-                        <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
+                    <FormField
+                        name="platform"
+                        label="Plataforma"
+                        icon="fa-check-square"
+                        iconColor="text-indigo-500"
+                        type="select"
+                        value={formData.platform}
+                        onChange={handleChange}
+                        options={['YouTube', 'Facebook']}
+                    />
+                    <FormField
+                        name="theme"
+                        label="Tema / Assunto"
+                        icon="fa-lightbulb"
+                        iconColor="text-indigo-500"
+                        value={formData.theme}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('theme', 'Tema / Assunto')}
+                        isAILoading={aiLoadingFields.theme}
+                    />
+                    <FormField
+                        name="mainText"
+                        label="Texto Principal"
+                        icon="fa-heading"
+                        iconColor="text-indigo-500"
+                        value={formData.mainText}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('mainText', 'Texto Principal')}
+                        isAILoading={aiLoadingFields.mainText}
+                    />
+                    <FormField
+                        name="style"
+                        label="Estilo Visual"
+                        icon="fa-palette"
+                        iconColor="text-indigo-500"
+                        value={formData.style}
+                        onChange={handleChange}
+                        onAIAssist={() => handleAIAssist('style', 'Estilo Visual')}
+                        isAILoading={aiLoadingFields.style}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : 'Gerar Capa'}
-                        </button>
-                    </div>
+                    <FormButtonGroup
+                        onFillExample={handleFillExample}
+                        isExampleLoading={exampleLoading}
+                        isSubmitting={isLoading}
+                        submitText="Gerar Capa"
+                        submitIcon="fa-magic-wand-sparkles"
+                    />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[300px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar a sua capa</div></div>}

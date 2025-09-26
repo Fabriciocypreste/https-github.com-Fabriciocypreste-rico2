@@ -35,7 +35,9 @@ export const pricingPlans: PricingPlan[] = [
             "Suporte por E-mail",
         ],
         isPopular: false,
-        ctaLink: "#"
+        ctaLink: "#",
+        availability: "Vagas limitadas",
+        ctaText: "Comprar Agora"
     },
     {
         name: "Profissional",
@@ -50,7 +52,9 @@ export const pricingPlans: PricingPlan[] = [
             "Suporte Prioritário",
         ],
         isPopular: true,
-        ctaLink: "#"
+        ctaLink: "#",
+        availability: "Mais popular",
+        ctaText: "Comprar Agora"
     },
     {
         name: "Agência",
@@ -64,7 +68,9 @@ export const pricingPlans: PricingPlan[] = [
             "Suporte Prioritário 24/7",
         ],
         isPopular: false,
-        ctaLink: "#"
+        ctaLink: "#",
+        availability: "Restam poucas vagas",
+        ctaText: "Comprar Agora"
     }
 ];
 
@@ -204,7 +210,7 @@ export const studioTools: StudioTool[] = [
      // Conteúdo de Texto
     {
         page: Page.MagicTextEditor,
-        icon: 'fas fa-magic',
+        icon: 'fas fa-wand-magic',
         title: 'Editor de Texto Mágico',
         shortTitle: 'Texto Mágico',
         description: 'Gere rascunhos, ideias, legendas e muito mais a partir de um simples prompt.',
@@ -520,13 +526,13 @@ export const studioTools: StudioTool[] = [
     },
     {
         page: Page.BookCoverGenerator,
-        icon: 'fas fa-book',
+        icon: 'fas fa-file-alt',
         title: 'Capas de Livros',
         shortTitle: 'Capas Livros',
         description: 'Crie capas de livros e e-books profissionais com IA.',
         category: 'Design e Mockups',
         imageUrl: 'https://picsum.photos/seed/book-cover/400/300',
-        color: 'bg-gradient-to-br from-amber-700 to-orange-700'
+        color: 'bg-gradient-to-br from-blue-500 to-sky-500'
     },
     {
         page: Page.PresentationSlideGenerator,
@@ -552,13 +558,13 @@ export const studioTools: StudioTool[] = [
     // Papelaria
     {
         page: Page.LetterheadGenerator,
-        icon: 'fas fa-file-invoice',
+        icon: 'fas fa-file-alt',
         title: 'Papel Timbrado',
         shortTitle: 'Papel Timbrado',
         description: 'Crie papéis timbrados profissionais com o seu logótipo.',
         category: 'Papelaria',
         imageUrl: 'https://picsum.photos/seed/letterhead/400/300',
-        color: 'bg-gradient-to-br from-slate-500 to-gray-500'
+        color: 'bg-gradient-to-br from-cyan-500 to-blue-500'
     },
     {
         page: Page.CorporateFolderGenerator,
@@ -568,7 +574,7 @@ export const studioTools: StudioTool[] = [
         description: 'Desenvolva o design da capa de pastas para propostas.',
         category: 'Papelaria',
         imageUrl: 'https://picsum.photos/seed/folder/400/300',
-        color: 'bg-gradient-to-br from-gray-700 to-slate-700'
+        color: 'bg-gradient-to-br from-indigo-600 to-blue-700'
     },
     {
         page: Page.StickerLabelGenerator,
@@ -620,16 +626,36 @@ export const studioTools: StudioTool[] = [
         imageUrl: 'https://picsum.photos/seed/pen/400/300',
         color: 'bg-gradient-to-br from-red-500 to-rose-500'
     },
-    // Histórias
+    // Kids & Família
     {
         page: Page.StorybookGenerator,
         icon: 'fas fa-book-open',
         title: 'Gerador de Storybook',
         shortTitle: 'Histórias',
         description: 'Crie histórias infantis ilustradas em minutos.',
-        category: 'Histórias',
+        category: 'Kids & Família',
         imageUrl: 'https://picsum.photos/seed/storybook/400/300',
         color: 'bg-gradient-to-br from-emerald-500 to-green-500'
+    },
+    {
+        page: Page.ColoringBookGenerator,
+        icon: 'fas fa-pencil-ruler',
+        title: 'Gerador de Desenhos para Colorir',
+        shortTitle: 'Colorir',
+        description: 'Crie páginas de colorir personalizadas para crianças.',
+        category: 'Kids & Família',
+        imageUrl: 'https://picsum.photos/seed/coloring-book/400/300',
+        color: 'bg-gradient-to-br from-yellow-400 to-orange-400'
+    },
+    {
+        page: Page.GameGenerator,
+        icon: 'fas fa-gamepad',
+        title: 'Gerador de Jogos Infantis',
+        shortTitle: 'Jogos',
+        description: 'Crie conceitos e regras para jogos de tabuleiro ou brincadeiras.',
+        category: 'Kids & Família',
+        imageUrl: 'https://picsum.photos/seed/game-gen/400/300',
+        color: 'bg-gradient-to-br from-red-500 to-yellow-500'
     },
     // Documentos
     {

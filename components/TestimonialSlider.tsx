@@ -20,9 +20,7 @@ const TestimonialSlider: React.FC<TestimonialSliderProps> = ({ testimonials }) =
     };
     
     useEffect(() => {
-        const timer = setInterval(() => {
-            nextSlide();
-        }, 5000);
+        const timer = setInterval(nextSlide, 5000);
         return () => clearInterval(timer);
     }, [nextSlide]);
     
@@ -59,10 +57,10 @@ const TestimonialSlider: React.FC<TestimonialSliderProps> = ({ testimonials }) =
                         ))}
                     </div>
 
-                    <button onClick={prevSlide} className="absolute top-1/2 -left-4 md:-left-12 transform -translate-y-1/2 bg-white/70 dark:bg-slate-700/50 backdrop-blur-sm rounded-full p-2 w-10 h-10 flex items-center justify-center shadow-md hover:bg-gray-200/70 dark:hover:bg-slate-600/70 z-10">
+                    <button onClick={prevSlide} className="absolute top-1/2 -left-4 md:-left-12 transform -translate-y-1/2 bg-white/10 dark:bg-purple-900/40 backdrop-blur-sm rounded-full p-2 w-10 h-10 flex items-center justify-center shadow-md hover:bg-white/20 dark:hover:bg-purple-900/60 z-10">
                         <i className="fas fa-chevron-left text-gray-800 dark:text-white"></i>
                     </button>
-                    <button onClick={nextSlide} className="absolute top-1/2 -right-4 md:-right-12 transform -translate-y-1/2 bg-white/70 dark:bg-slate-700/50 backdrop-blur-sm rounded-full p-2 w-10 h-10 flex items-center justify-center shadow-md hover:bg-gray-200/70 dark:hover:bg-slate-600/70 z-10">
+                    <button onClick={nextSlide} className="absolute top-1/2 -right-4 md:-right-12 transform -translate-y-1/2 bg-white/10 dark:bg-purple-900/40 backdrop-blur-sm rounded-full p-2 w-10 h-10 flex items-center justify-center shadow-md hover:bg-white/20 dark:hover:bg-purple-900/60 z-10">
                         <i className="fas fa-chevron-right text-gray-800 dark:text-white"></i>
                     </button>
 
@@ -71,7 +69,7 @@ const TestimonialSlider: React.FC<TestimonialSliderProps> = ({ testimonials }) =
                             <button
                                 key={index}
                                 onClick={() => setCurrentIndex(index)}
-                                className={`w-3 h-3 rounded-full transition-colors ${index === currentIndex ? 'bg-purple-500' : 'bg-gray-300 dark:bg-slate-600 hover:bg-gray-400 dark:hover:bg-slate-500'}`}
+                                className={`w-3 h-3 rounded-full transition-colors ${index === currentIndex ? 'bg-purple-500' : 'bg-gray-300 dark:bg-purple-900/50 hover:bg-gray-400 dark:hover:bg-purple-900'}`}
                                 aria-label={`Go to slide ${index + 1}`}
                             ></button>
                         ))}
@@ -82,4 +80,4 @@ const TestimonialSlider: React.FC<TestimonialSliderProps> = ({ testimonials }) =
     );
 };
 
-export default TestimonialSlider;
+export default React.memo(TestimonialSlider);

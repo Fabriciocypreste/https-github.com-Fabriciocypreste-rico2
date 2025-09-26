@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const InvitationGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -20,9 +22,25 @@ const InvitationGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um convite para um(a) ${formData.eventType} chamado "${formData.eventName}"`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
     };
 
     const handleFillExample = async () => {
@@ -58,7 +76,7 @@ const InvitationGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const finalPrompt = `Crie um convite para um evento (formato 4:3). Tipo de evento: "${formData.eventType}". Estilo do convite: ${formData.style}. O convite é para: ${formData.eventName}. Apresentado por: ${formData.host}. Data: ${formData.date}. Hora: ${formData.time}. Local: ${formData.location}. O texto deve ser claro e integrado ao design.`;
-            const url = await generateImage(finalPrompt, '4:3', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(finalPrompt, '4:3', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o convite.');
@@ -102,51 +120,23 @@ const InvitationGeneratorPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-rose-400 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <label htmlFor="eventType" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-glass-cheers w-6 text-center text-lg mr-2 text-rose-400"></i>Tipo de Evento</label>
-                            <input type="text" id="eventType" name="eventType" value={formData.eventType} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="eventName" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-star w-6 text-center text-lg mr-2 text-rose-400"></i>Nome do Evento</label>
-                            <input type="text" id="eventName" name="eventName" value={formData.eventName} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
+                         <FormField name="eventType" label="Tipo de Evento" icon="fa-glass-cheers" iconColor="text-rose-400" value={formData.eventType} onChange={handleChange} onAIAssist={() => handleAIAssist('eventType', 'Tipo de Evento')} isAILoading={aiLoadingFields.eventType} />
+                        <FormField name="eventName" label="Nome do Evento" icon="fa-star" iconColor="text-rose-400" value={formData.eventName} onChange={handleChange} onAIAssist={() => handleAIAssist('eventName', 'Nome do Evento')} isAILoading={aiLoadingFields.eventName} />
                     </div>
-                    <div className="space-y-2">
-                        <label htmlFor="host" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-user-tie w-6 text-center text-lg mr-2 text-rose-400"></i>Anfitrião</label>
-                        <input type="text" id="host" name="host" value={formData.host} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
+                    <FormField name="host" label="Anfitrião" icon="fa-user-tie" iconColor="text-rose-400" value={formData.host} onChange={handleChange} onAIAssist={() => handleAIAssist('host', 'Anfitrião')} isAILoading={aiLoadingFields.host} />
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label htmlFor="date" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-calendar-alt w-6 text-center text-lg mr-2 text-rose-400"></i>Data</label>
-                            <input type="text" id="date" name="date" value={formData.date} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
-                         <div className="space-y-2">
-                            <label htmlFor="time" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-clock w-6 text-center text-lg mr-2 text-rose-400"></i>Hora</label>
-                            <input type="text" id="time" name="time" value={formData.time} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                        </div>
+                        <FormField name="date" label="Data" icon="fa-calendar-alt" iconColor="text-rose-400" value={formData.date} onChange={handleChange} onAIAssist={() => handleAIAssist('date', 'Data')} isAILoading={aiLoadingFields.date} />
+                         <FormField name="time" label="Hora" icon="fa-clock" iconColor="text-rose-400" value={formData.time} onChange={handleChange} onAIAssist={() => handleAIAssist('time', 'Hora')} isAILoading={aiLoadingFields.time} />
                     </div>
-                    <div className="space-y-2">
-                        <label htmlFor="location" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-map-marker-alt w-6 text-center text-lg mr-2 text-rose-400"></i>Local</label>
-                        <input type="text" id="location" name="location" value={formData.location} onChange={handleChange} className="w-full form-input p-3 text-base" required />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-rose-400"></i>Estilo Visual</label>
-                        <input type="text" id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Elegante e formal, com dourado" required />
-                    </div>
+                    <FormField name="location" label="Local" icon="fa-map-marker-alt" iconColor="text-rose-400" value={formData.location} onChange={handleChange} onAIAssist={() => handleAIAssist('location', 'Local')} isAILoading={aiLoadingFields.location} />
+                    <FormField name="style" label="Estilo Visual" icon="fa-palette" iconColor="text-rose-400" value={formData.style} onChange={handleChange} placeholder="Ex: Elegante e formal, com dourado" onAIAssist={() => handleAIAssist('style', 'Estilo Visual')} isAILoading={aiLoadingFields.style} />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
                     
-                    <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                        <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                        </button>
-                        <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                            {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-envelope-open-text mr-2"></i>Gerar Convite</>}
-                        </button>
-                    </div>
+                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Convite" submitIcon="fa-envelope-open-text" />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                     {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}

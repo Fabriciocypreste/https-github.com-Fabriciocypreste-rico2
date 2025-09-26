@@ -10,18 +10,20 @@ const DESIGN_STORAGE_KEY = 'publixy-editor-design-v2';
 
 const EditorPage: React.FC = () => {
     const [elements, setElements] = useState<DesignElement[]>([]);
-    const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
     const [history, setHistory] = useState<DesignElement[][]>([]);
     const [redoStack, setRedoStack] = useState<DesignElement[][]>([]);
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [aiModalType, setAiModalType] = useState<'layout' | 'image' | null>(null);
+    // FIX: Define selectedElementId and its setter.
+    const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
 
     const selectedElement = elements.find(el => el.id === selectedElementId);
 
     // Function to update elements and manage history
     const updateElements = (newElements: DesignElement[], saveHistory = true) => {
         if (saveHistory) {
-            setHistory(prev => [...prev, elements]);
+            // FIX: Explicitly type 'prev' to help TypeScript type inference, which seems to be failing here.
+            setHistory((prev: DesignElement[][]) => [...prev, elements]);
             setRedoStack([]); // Clear redo stack on new action
         }
         setElements(newElements);
@@ -30,8 +32,10 @@ const EditorPage: React.FC = () => {
     const handleUndo = () => {
         if (history.length === 0) return;
         const previousState = history[history.length - 1];
-        setRedoStack(prev => [...prev, elements]);
-        setHistory(prev => prev.slice(0, -1));
+        // FIX: Explicitly type 'prev' to help TypeScript type inference.
+        setRedoStack((prev: DesignElement[][]) => [...prev, elements]);
+        // FIX: Explicitly type 'prev' to help TypeScript type inference.
+        setHistory((prev: DesignElement[][]) => prev.slice(0, -1));
         setElements(previousState);
     };
 
@@ -39,7 +43,8 @@ const EditorPage: React.FC = () => {
         if (redoStack.length === 0) return;
         const nextState = redoStack[redoStack.length - 1];
         setHistory(prev => [...prev, elements]);
-        setRedoStack(prev => prev.slice(0, -1));
+        // FIX: Explicitly type 'prev' to help TypeScript type inference.
+        setRedoStack((prev: DesignElement[][]) => prev.slice(0, -1));
         setElements(nextState);
     };
     
@@ -154,6 +159,12 @@ const Canvas: React.FC<{
     setSelectedElementId: (id: string | null) => void,
 }> = ({ elements, setElements, selectedElementId, setSelectedElementId }) => {
     
+    // FIX: Add a ref to hold the latest elements to avoid stale closures in interactjs listeners.
+    const elementsRef = useRef(elements);
+    useEffect(() => {
+        elementsRef.current = elements;
+    });
+
     useEffect(() => {
         interact('.canvas-element')
             .draggable({
@@ -161,7 +172,8 @@ const Canvas: React.FC<{
                     move(event: any) {
                         const target = event.target;
                         const id = target.id;
-                        setElements(prev => prev.map(el => {
+                        // FIX: Use the ref to get current elements and pass an array to setElements.
+                        const newElements = elementsRef.current.map(el => {
                             if (el.id === id) {
                                 const newX = (el.x || 0) + event.dx;
                                 const newY = (el.y || 0) + event.dy;
@@ -169,10 +181,12 @@ const Canvas: React.FC<{
                                 return {...el, x: newX, y: newY};
                             }
                             return el;
-                        }), false); // Do not save history on drag
+                        });
+                        setElements(newElements, false);
                     },
                     end(event: any) {
-                         setElements(prev => [...prev], true); // Save history at the end of drag
+                         // FIX: On drag end, create a new array from the ref to trigger state update and save history.
+                         setElements([...elementsRef.current], true);
                     }
                 }
             })
@@ -182,10 +196,11 @@ const Canvas: React.FC<{
                     move(event: any) {
                          const target = event.target;
                          const id = target.id;
-                         setElements(prev => prev.map(el => {
+                         // FIX: Use the ref to get current elements and pass an array to setElements.
+                         const newElements = elementsRef.current.map(el => {
                             if (el.id === id) {
                                 const newWidth = event.rect.width;
-                                let newHeight = event.rect.height;
+                                let newHeight: number | 'auto' = event.rect.height;
                                 if (el.type === 'text') newHeight = 'auto';
 
                                 target.style.width = `${newWidth}px`;
@@ -194,10 +209,12 @@ const Canvas: React.FC<{
                                 return {...el, width: newWidth, height: newHeight};
                             }
                             return el;
-                        }), false);
+                        });
+                        setElements(newElements, false);
                     },
                      end(event: any) {
-                         setElements(prev => [...prev], true);
+                         // FIX: On resize end, save history.
+                         setElements([...elementsRef.current], true);
                     }
                 },
                 modifiers: [

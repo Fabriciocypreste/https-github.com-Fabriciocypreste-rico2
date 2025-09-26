@@ -15,6 +15,8 @@ export interface PricingPlan {
     features: string[];
     isPopular: boolean;
     ctaLink: string;
+    availability: string;
+    ctaText: string;
 }
 
 export interface Banner {
@@ -83,6 +85,8 @@ export enum Page {
     BadgeAndUniformGenerator = 'badge-and-uniform-generator',
     PersonalizedPenGenerator = 'personalized-pen-generator',
     StorybookGenerator = 'storybook-generator',
+    ColoringBookGenerator = 'coloring-book-generator',
+    GameGenerator = 'game-generator',
     ContractGenerator = 'contract-generator',
     CreativeStudio = 'creative-studio',
     Editor = 'editor',
@@ -92,6 +96,10 @@ export enum Page {
     LoginPage = 'login',
     AdminPage = 'admin',
     AdminLoginPage = 'admin-login',
+    Youtubers = 'youtubers',
+    Influencers = 'influencers',
+    Agencies = 'agencies',
+    Freelancers = 'freelancers',
 }
 
 export interface StudioTool {
@@ -135,6 +143,17 @@ export interface StorybookPage {
     image_prompt: string;
     imageUrl?: string;
     isGenerating?: boolean;
+}
+
+export interface GameConcept {
+    name: string;
+    objective: string;
+    rules: string;
+    components: string;
+    backstory: string;
+    visual_prompt: string;
+    imageUrl?: string;
+    gameType: string;
 }
 
 export interface DesignElement {

@@ -7,42 +7,30 @@ interface ToolIconsBarProps {
 }
 
 const ToolIconsBar: React.FC<ToolIconsBarProps> = ({ tools, onNavigate }) => {
+    // Show the first 10 featured tools.
+    const featuredTools = tools.slice(0, 10);
+    
     return (
-        <section className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-md py-6 shadow-lg shadow-purple-500/5 mt-8 relative z-10 mx-4 md:mx-auto max-w-6xl rounded-2xl border border-gray-200/80 dark:border-slate-700">
-            <div className="container mx-auto px-4">
-                <div className="flex items-start space-x-6 overflow-x-auto pb-4 -mb-4 no-scrollbar">
-                    {tools.slice(0, 10).map((tool) => (
+        <div className="hidden sm:block relative bg-white/10 backdrop-blur-lg p-4 rounded-2xl shadow-lg border border-white/20">
+            <div className="w-full overflow-x-auto pb-2 -mb-2 scrollbar-hide">
+                <div className="flex items-start justify-center space-x-4">
+                    {featuredTools.map((tool) => (
                         <div
                             key={tool.page}
                             onClick={() => onNavigate(tool.page)}
-                            className="flex flex-col items-center justify-start text-center space-y-2 cursor-pointer group flex-shrink-0 w-20"
+                            className="group flex w-24 flex-shrink-0 cursor-pointer flex-col items-center justify-start space-y-2 text-center transition-transform hover:-translate-y-1"
                             title={tool.title}
                         >
-                            <div className={`w-16 h-16 rounded-full flex items-center justify-center shadow-md transition-all duration-300 group-hover:shadow-lg text-white text-3xl ${tool.color || 'bg-purple-500'}`}>
+                            <div className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white shadow-lg transition-all duration-300 group-hover:scale-105 group-hover:shadow-purple-500/30 ${tool.color || 'bg-purple-500'}`}>
                                 <i className={tool.icon}></i>
                             </div>
-                            <p className="text-xs text-gray-700 dark:text-gray-300 font-medium h-8">{tool.shortTitle}</p>
+                            <p className="h-10 text-xs font-medium text-slate-300 group-hover:text-white">{tool.shortTitle}</p>
                         </div>
                     ))}
-                    <div
-                        onClick={() => {
-                            const toolsSection = document.getElementById('tools');
-                            if (toolsSection) {
-                                toolsSection.scrollIntoView({ behavior: 'smooth' });
-                            }
-                        }}
-                        className="flex flex-col items-center justify-start text-center space-y-2 cursor-pointer group flex-shrink-0 w-20"
-                        title="Ver Mais"
-                    >
-                         <div className="w-16 h-16 rounded-full flex items-center justify-center bg-gray-200 dark:bg-slate-800 shadow-md transition-all duration-300 group-hover:shadow-lg text-gray-600 dark:text-gray-300 text-3xl">
-                            <i className="fas fa-ellipsis-h"></i>
-                        </div>
-                        <p className="text-xs text-gray-700 dark:text-gray-300 font-medium h-8">Mais</p>
-                    </div>
                 </div>
             </div>
-             <style>{`.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }`}</style>
-        </section>
+             <style>{`.scrollbar-hide::-webkit-scrollbar { display: none; } .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }`}</style>
+        </div>
     );
 };
 

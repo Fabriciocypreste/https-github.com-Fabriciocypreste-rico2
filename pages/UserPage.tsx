@@ -1,12 +1,15 @@
 
 
-import React, { useState, useRef } from 'react';
-import MyContentPage from './MyContentPage';
-import BrandKitPage from './BrandKitPage';
+import React, { useState, useRef, lazy, Suspense } from 'react';
 import { Page } from '../types';
 // FIX: Update Firebase User type import to use the compat version.
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
+
+// Lazy load tab content components for better performance
+const MyContentPage = lazy(() => import('./MyContentPage'));
+const BrandKitPage = lazy(() => import('./BrandKitPage'));
+
 
 // Define the type for collaborators
 interface Collaborator {
@@ -318,7 +321,9 @@ const UserPage: React.FC<UserPageProps> = ({ user, onNavigate }) => {
 
                 {/* Main Content Area */}
                 <main className="lg:col-span-3">
-                    {renderTabContent()}
+                    <Suspense fallback={<div className="p-8 text-center">A carregar...</div>}>
+                        {renderTabContent()}
+                    </Suspense>
                 </main>
             </div>
         </section>

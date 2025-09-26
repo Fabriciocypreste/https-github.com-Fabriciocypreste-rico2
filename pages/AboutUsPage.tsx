@@ -29,7 +29,8 @@ const AboutUsPage: React.FC = () => {
     return (
         <div className="space-y-24 md:space-y-32 py-8 sm:py-12">
             {/* Hero Section */}
-            <section className="text-center max-w-4xl mx-auto">
+            <section className="text-center max-w-4xl mx-auto flex flex-col items-center">
+                 <img src="https://assets.website-files.com/647859f4939e99a22f462f79/647859f4939e99a22f462ff2_Rocket.png" alt="Foguete" className="w-24 h-auto animate-float mb-6" />
                 <h1 className="text-4xl sm:text-6xl font-extrabold text-white">
                     Nossa Missão é <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">Democratizar o Marketing</span> com Inteligência Artificial
                 </h1>

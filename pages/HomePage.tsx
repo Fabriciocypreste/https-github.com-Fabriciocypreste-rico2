@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-// FIX: Changed import to a relative path.
 import { Page, StudioTool, PricingPlan, Testimonial, Banner } from '../types';
 import PricingCard from '../components/PricingCard';
 import TestimonialSlider from '../components/TestimonialSlider';
 import ToolCard from '../components/ToolCard';
 import ToolIconsBar from '../components/ToolIconsBar';
+import BannerSlider from '../components/BannerSlider';
 import BannerCustomizationModal from '../components/BannerCustomizationModal';
 
 interface SiteContent {
@@ -97,7 +97,18 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
 
     return (
         <>
-            <ToolIconsBar tools={studioTools} onNavigate={onNavigate} />
+            <BannerSlider slides={currentBanners} onOpenModal={() => setIsBannerModalOpen(true)} />
+            
+            <BannerCustomizationModal 
+                isOpen={isBannerModalOpen}
+                onClose={() => setIsBannerModalOpen(false)}
+                slides={currentBanners}
+                onUpdateSlides={handleUpdateBanners}
+            />
+
+            <div className="container mx-auto px-6 -mt-20 relative z-10">
+                <ToolIconsBar tools={studioTools} onNavigate={onNavigate} />
+            </div>
 
             <div className="space-y-24 md:space-y-32">
                 {/* AI Tools Section */}
@@ -140,15 +151,11 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
                                 <div
                                     key={tool.page}
                                     className="tool-card-wrapper"
-                                    ref={el => toolCardRefs.current[index] = el}
+                                    ref={el => { toolCardRefs.current[index] = el; }}
                                 >
                                     <ToolCard
-                                        page={tool.page}
+                                        tool={tool}
                                         onNavigate={onNavigate}
-                                        icon={tool.icon}
-                                        title={tool.title}
-                                        description={tool.description}
-                                        className={tool.color}
                                     />
                                 </div>
                             ))

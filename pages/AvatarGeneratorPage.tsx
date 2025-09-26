@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import BackButton from '../components/BackButton';
+import FormField from '../components/FormField';
+import FormButtonGroup from '../components/FormButtonGroup';
 
 const AvatarGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -19,10 +21,27 @@ const AvatarGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
+    
+    const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            const contextPrompt = `para um avatar no estilo ${formData.style} de um(a) ${formData.gender}`;
+            const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
+            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
+        } catch (err) {
+            console.error(`AI assist failed for ${String(fieldName)}:`, err);
+            setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
+    };
+
 
      const handleFillExample = async () => {
         setExampleLoading(true);
@@ -54,7 +73,7 @@ const AvatarGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um avatar para perfil de rede social (foto de rosto/busto). Estilo de arte: ${formData.style}. Gênero: ${formData.gender}. Cabelo: ${formData.hair}. Acessórios: ${formData.accessories}. O fundo deve ser ${formData.background}.`;
-            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o avatar.');
@@ -100,42 +119,69 @@ const AvatarGeneratorPage: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                     <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-lime-500 space-y-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-palette w-6 text-center text-lg mr-2 text-lime-500"></i>Estilo</label>
-                                <select id="style" name="style" value={formData.style} onChange={handleChange} className="w-full form-select p-3 text-base">
-                                    <option>Realista</option><option>Anime</option><option>Cartoon 3D</option><option>Arte Digital</option>
-                                </select>
-                            </div>
-                            <div className="space-y-2">
-                                <label htmlFor="gender" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-venus-mars w-6 text-center text-lg mr-2 text-lime-500"></i>Gênero</label>
-                                <input type="text" id="gender" name="gender" value={formData.gender} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                            </div>
+                            <FormField
+                                name="style"
+                                label="Estilo"
+                                icon="fa-palette"
+                                iconColor="text-lime-500"
+                                type="select"
+                                value={formData.style}
+                                onChange={handleChange}
+                                options={['Realista', 'Anime', 'Cartoon 3D', 'Arte Digital']}
+                            />
+                            <FormField
+                                name="gender"
+                                label="Gênero"
+                                icon="fa-venus-mars"
+                                iconColor="text-lime-500"
+                                value={formData.gender}
+                                onChange={handleChange}
+                                onAIAssist={() => handleAIAssist('gender', 'Gênero')}
+                                isAILoading={aiLoadingFields.gender}
+                            />
                         </div>
-                        <div className="space-y-2">
-                            <label htmlFor="hair" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-cut w-6 text-center text-lg mr-2 text-lime-500"></i>Cabelo</label>
-                            <input type="text" id="hair" name="hair" value={formData.hair} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="accessories" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-glasses w-6 text-center text-lg mr-2 text-lime-500"></i>Acessórios</label>
-                            <input type="text" id="accessories" name="accessories" value={formData.accessories} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                        </div>
-                         <div className="space-y-2">
-                            <label htmlFor="background" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-lime-500"></i>Fundo</label>
-                            <input type="text" id="background" name="background" value={formData.background} onChange={handleChange} className="w-full form-input p-3 text-base" />
-                        </div>
+                        <FormField
+                            name="hair"
+                            label="Cabelo"
+                            icon="fa-cut"
+                            iconColor="text-lime-500"
+                            value={formData.hair}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('hair', 'Cabelo')}
+                            isAILoading={aiLoadingFields.hair}
+                        />
+                        <FormField
+                            name="accessories"
+                            label="Acessórios"
+                            icon="fa-glasses"
+                            iconColor="text-lime-500"
+                            value={formData.accessories}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('accessories', 'Acessórios')}
+                            isAILoading={aiLoadingFields.accessories}
+                        />
+                         <FormField
+                            name="background"
+                            label="Fundo"
+                            icon="fa-image"
+                            iconColor="text-lime-500"
+                            value={formData.background}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('background', 'Fundo')}
+                            isAILoading={aiLoadingFields.background}
+                        />
 
                         <ImageBrandingOptions
                             onReferenceImageChange={setReferenceImage}
                             onLogoImageChange={setLogoImage}
                         />
-                        <div className="flex flex-col sm:flex-row gap-4 !mt-8">
-                             <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                                {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
-                            </button>
-                            <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
-                                {isLoading ? <span className="loading-dots">A Gerar</span> : 'Gerar Avatar'}
-                            </button>
-                        </div>
+                        <FormButtonGroup
+                            onFillExample={handleFillExample}
+                            isExampleLoading={exampleLoading}
+                            isSubmitting={isLoading}
+                            submitText="Gerar Avatar"
+                            submitIcon="fa-magic-wand-sparkles"
+                        />
                     </form>
                     <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
                         {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar seu avatar</div></div>}

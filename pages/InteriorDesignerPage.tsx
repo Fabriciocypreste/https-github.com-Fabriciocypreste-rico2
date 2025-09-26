@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { editImage } from '../services/geminiService';
-import HowToUse from '../components/HowToUse';
+import { editImage } from '../../services/geminiService';
+import HowToUse from '../../components/HowToUse';
 
 interface ImageUpload {
     base64: string;
@@ -48,7 +48,7 @@ const InteriorDesignerPage: React.FC = () => {
         setError(null);
         setResultUrl(null);
 
-        const prompt = `Redesenhe este cômodo em um estilo ${selectedStyle}. Mantenha a arquitetura básica como janelas e portas, mas altere completamente a mobília, cores, iluminação e decoração para se adequar ao novo estilo. Gere uma imagem fotorrealista.`;
+        const prompt = `Aja como um designer de interiores especialista. Redecore o ambiente da imagem fornecida no estilo de design '${selectedStyle}'. É crucial que a estrutura arquitetônica do cômodo (paredes, janelas, portas, teto, piso) seja preservada. Altere apenas os móveis, a paleta de cores, a iluminação e os objetos de decoração para refletir o novo estilo de forma fotorrealista.`;
 
         try {
             const url = await editImage(prompt, roomImage.base64, roomImage.mimeType);

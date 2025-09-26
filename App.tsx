@@ -1,171 +1,165 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 // FIX: Update Firebase User type import to use the compat version.
 import firebase from 'firebase/compat/app';
 import { onAuthChange, checkIsAdmin } from './services/firebaseService';
 import { Page } from './types';
 import * as constants from './constants';
-import Header from './components/Header';
+// FIX: Update to import the new Header component from the root directory.
+import Header from './Header';
 import Footer from './components/Footer';
 import ChatWidget from './components/ChatWidget';
-import HeroSection from './components/HeroSection';
-import HomePage from './pages/HomePage';
-import MetaAdsGeneratorPage from './pages/MetaAdsGeneratorPage';
-import GoogleAdsGeneratorPage from './pages/GoogleAdsGeneratorPage';
-import SocialPostGeneratorPage from './pages/SocialPostGeneratorPage';
-import PostSuggestionGeneratorPage from './pages/PostSuggestionGeneratorPage';
-import SocialMediaSchedulingPage from './pages/ContentCalendarPage';
-import CoverPhotoGeneratorPage from './pages/CoverPhotoGeneratorPage';
-import AvatarGeneratorPage from './pages/AvatarGeneratorPage';
-import MagicTextEditorPage from './pages/MagicTextEditorPage';
-import CreativeStudioPage from './pages/CreativeStudioPage';
-import VideoGeneratorPage from './pages/VideoGeneratorPage';
-import AnimatedGifGeneratorPage from './pages/AnimatedGifGeneratorPage';
-import VideoToVideoGeneratorPage from './pages/VideoToVideoGeneratorPage';
-import AIImageEditorTool from './pages/creative-tools/AIImageEditorTool';
-import GenerativeFillTool from './pages/creative-tools/GenerativeFillTool';
-import BackgroundRemoverTool from './pages/creative-tools/BackgroundRemoverTool';
-import PhotoEnhancerTool from './pages/creative-tools/PhotoEnhancerTool';
-import ObjectRemoverTool from './pages/creative-tools/ObjectRemoverTool';
-import ImageTranslatorTool from './pages/creative-tools/ImageTranslatorTool';
-import AIVoiceoverGeneratorPage from './pages/AIVoiceoverGeneratorPage';
-import AIMusicGeneratorPage from './pages/AIMusicGeneratorPage';
-import LogoGeneratorPage from './pages/LogoGeneratorPage';
-import MascotGeneratorPage from './pages/MascotGeneratorPage';
-import BusinessCardGeneratorPage from './pages/BusinessCardGeneratorPage';
-import DigitalCardGeneratorPage from './pages/DigitalCardGeneratorPage';
-import EmailSignatureGeneratorPage from './pages/EmailSignatureGeneratorPage';
-import LandingPageGenerator from './pages/LandingPageGenerator';
-import WebsiteBannerGeneratorPage from './pages/WebsiteBannerGeneratorPage';
-import InvitationGeneratorPage from './pages/InvitationGeneratorPage';
-import PartyFlyerGeneratorPage from './pages/PartyFlyerGeneratorPage';
-import MenuGeneratorPage from './pages/MenuGeneratorPage';
-import PromotionalBannerGeneratorPage from './pages/PromotionalBannerGeneratorPage';
-import BackdropGeneratorPage from './pages/BackdropGeneratorPage';
-import POSDisplayGeneratorPage from './pages/POSDisplayGeneratorPage';
-import SignageGeneratorPage from './pages/SignageGeneratorPage';
-import SouvenirGeneratorPage from './pages/SouvenirGeneratorPage';
-import MockupGeneratorPage from './pages/MockupGeneratorPage';
-import VirtualTryOnPage from './pages/VirtualTryOnPage';
-import TShirtDesignGeneratorPage from './pages/TShirtDesignGeneratorPage';
-import BookCoverGeneratorPage from './pages/BookCoverGeneratorPage';
-import PresentationSlideGeneratorPage from './pages/PresentationSlideGeneratorPage';
-import InteriorDesignerPage from './pages/InteriorDesignerPage';
-import LetterheadGeneratorPage from './pages/LetterheadGeneratorPage';
-import CorporateFolderGeneratorPage from './pages/CorporateFolderGeneratorPage';
-import StickerLabelGeneratorPage from './pages/StickerLabelGeneratorPage';
-import PlannerGeneratorPage from './pages/PlannerGeneratorPage';
-import NotepadAndEnvelopeGeneratorPage from './pages/NotepadAndEnvelopeGeneratorPage';
-import BadgeAndUniformGeneratorPage from './pages/BadgeAndUniformGeneratorPage';
-import PersonalizedPenGeneratorPage from './pages/PersonalizedPenGeneratorPage';
-import StorybookGeneratorPage from './pages/StorybookGeneratorPage';
-import ContractGeneratorPage from './pages/ContractGeneratorPage';
-import EditorPage from './pages/EditorPage';
-import MyContentPage from './pages/MyContentPage';
-import UserPage from './pages/UserPage';
-import PaidTrafficServicePage from './pages/PaidTrafficServicePage';
-import LoginPage from './pages/LoginPage';
-import AdminPage from './pages/AdminPage';
-import AdminLoginPage from './pages/AdminLoginPage';
-import AboutUsPage from './pages/AboutUsPage';
-import AffiliatesPage from './pages/AffiliatesPage';
-import CommunityPage from './pages/CommunityPage';
-import ContactPage from './pages/ContactPage';
-import FAQPage from './pages/FAQPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsOfServicePage from './pages/TermsOfServicePage';
 import GoogleTranslateLoader from './components/GoogleTranslateLoader';
-import ProfessionPage from './pages/ProfessionPage';
 
+// Lazy load all pages for code-splitting and performance optimization
+const HomePage = lazy(() => import('./pages/HomePage'));
+const MetaAdsGeneratorPage = lazy(() => import('./pages/MetaAdsGeneratorPage'));
+const GoogleAdsGeneratorPage = lazy(() => import('./pages/GoogleAdsGeneratorPage'));
+const SocialPostGeneratorPage = lazy(() => import('./pages/SocialPostGeneratorPage'));
+const PostSuggestionGeneratorPage = lazy(() => import('./pages/PostSuggestionGeneratorPage'));
+const SocialMediaSchedulingPage = lazy(() => import('./pages/ContentCalendarPage'));
+const CoverPhotoGeneratorPage = lazy(() => import('./pages/CoverPhotoGeneratorPage'));
+const AvatarGeneratorPage = lazy(() => import('./pages/AvatarGeneratorPage'));
+const MagicTextEditorPage = lazy(() => import('./pages/MagicTextEditorPage'));
+const CreativeStudioPage = lazy(() => import('./pages/CreativeStudioPage'));
+const VideoGeneratorPage = lazy(() => import('./pages/VideoGeneratorPage'));
+const AnimatedGifGeneratorPage = lazy(() => import('./pages/AnimatedGifGeneratorPage'));
+const VideoToVideoGeneratorPage = lazy(() => import('./pages/VideoToVideoGeneratorPage'));
+const AIImageEditorTool = lazy(() => import('./pages/creative-tools/AIImageEditorTool'));
+const GenerativeFillTool = lazy(() => import('./pages/creative-tools/GenerativeFillTool'));
+const BackgroundRemoverTool = lazy(() => import('./pages/creative-tools/BackgroundRemoverTool'));
+const PhotoEnhancerTool = lazy(() => import('./pages/creative-tools/PhotoEnhancerTool'));
+const ObjectRemoverTool = lazy(() => import('./pages/creative-tools/ObjectRemoverTool'));
+const ImageTranslatorTool = lazy(() => import('./pages/creative-tools/ImageTranslatorTool'));
+const AIVoiceoverGeneratorPage = lazy(() => import('./pages/AIVoiceoverGeneratorPage'));
+const AIMusicGeneratorPage = lazy(() => import('./pages/AIMusicGeneratorPage'));
+const LogoGeneratorPage = lazy(() => import('./pages/LogoGeneratorPage'));
+const MascotGeneratorPage = lazy(() => import('./pages/MascotGeneratorPage'));
+const BusinessCardGeneratorPage = lazy(() => import('./pages/BusinessCardGeneratorPage'));
+const DigitalCardGeneratorPage = lazy(() => import('./pages/DigitalCardGeneratorPage'));
+const EmailSignatureGeneratorPage = lazy(() => import('./pages/EmailSignatureGeneratorPage'));
+const LandingPageGenerator = lazy(() => import('./pages/LandingPageGenerator'));
+const WebsiteBannerGeneratorPage = lazy(() => import('./pages/WebsiteBannerGeneratorPage'));
+const InvitationGeneratorPage = lazy(() => import('./pages/InvitationGeneratorPage'));
+const PartyFlyerGeneratorPage = lazy(() => import('./pages/PartyFlyerGeneratorPage'));
+const MenuGeneratorPage = lazy(() => import('./pages/MenuGeneratorPage'));
+// FIX: Completed truncated import statement.
+const PromotionalBannerGeneratorPage = lazy(() => import('./pages/PromotionalBannerGeneratorPage'));
+const AboutUsPage = lazy(() => import('./pages/AboutUsPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
+const AffiliatesPage = lazy(() => import('./pages/AffiliatesPage'));
+const BackdropGeneratorPage = lazy(() => import('./pages/BackdropGeneratorPage'));
+const BadgeAndUniformGeneratorPage = lazy(() => import('./pages/BadgeAndUniformGeneratorPage'));
+const BookCoverGeneratorPage = lazy(() => import('./pages/BookCoverGeneratorPage'));
+const ColoringBookGeneratorPage = lazy(() => import('./pages/ColoringBookGeneratorPage'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const ContractGeneratorPage = lazy(() => import('./pages/ContractGeneratorPage'));
+const CorporateFolderGeneratorPage = lazy(() => import('./pages/CorporateFolderGeneratorPage'));
+const EditorPage = lazy(() => import('./pages/EditorPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
+const GameGeneratorPage = lazy(() => import('./pages/GameGeneratorPage'));
+const InteriorDesignerPage = lazy(() => import('./pages/InteriorDesignerPage'));
+const LetterheadGeneratorPage = lazy(() => import('./pages/LetterheadGeneratorPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const MyContentPage = lazy(() => import('./pages/MyContentPage'));
+const NotepadAndEnvelopeGeneratorPage = lazy(() => import('./pages/NotepadAndEnvelopeGeneratorPage'));
+const PaidTrafficServicePage = lazy(() => import('./pages/PaidTrafficServicePage'));
+const PersonalizedPenGeneratorPage = lazy(() => import('./pages/PersonalizedPenGeneratorPage'));
+const PlannerGeneratorPage = lazy(() => import('./pages/PlannerGeneratorPage'));
+const POSDisplayGeneratorPage = lazy(() => import('./pages/POSDisplayGeneratorPage'));
+const PresentationSlideGeneratorPage = lazy(() => import('./pages/PresentationSlideGeneratorPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const ProfessionalsPage = lazy(() => import('./pages/ProfessionalsPage'));
+const ProfessionPage = lazy(() => import('./pages/ProfessionPage'));
+const SignageGeneratorPage = lazy(() => import('./pages/SignageGeneratorPage'));
+const SouvenirGeneratorPage = lazy(() => import('./pages/SouvenirGeneratorPage'));
+const StickerLabelGeneratorPage = lazy(() => import('./pages/StickerLabelGeneratorPage'));
+const StorybookGeneratorPage = lazy(() => import('./pages/StorybookGeneratorPage'));
+const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
+const TShirtDesignGeneratorPage = lazy(() => import('./pages/TShirtDesignGeneratorPage'));
+const UserPage = lazy(() => import('./pages/UserPage'));
+const VirtualTryOnPage = lazy(() => import('./pages/VirtualTryOnPage'));
+const MockupGeneratorPage = lazy(() => import('./pages/MockupGeneratorPage'));
+
+
+// FIX: Export the Theme type for use in other components like Header.
 export type Theme = 'light' | 'dark';
-// FIX: The User type is available on the top-level firebase namespace with the compat library.
-type User = firebase.User;
 
 const App: React.FC = () => {
+    const [user, setUser] = useState<firebase.User | null>(null);
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [theme, setTheme] = useState<Theme>('dark');
-    const [currentPage, setCurrentPage] = useState<string>(Page.Home);
-    const [user, setUser] = useState<User | null>(null);
-    const [isAdmin, setIsAdmin] = useState<boolean>(false);
-    const [authLoading, setAuthLoading] = useState<boolean>(true);
-    
-    useEffect(() => {
-        const storedTheme = localStorage.getItem('theme') as Theme | null;
-        if (storedTheme) {
-            setTheme(storedTheme);
-        } else {
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            setTheme(prefersDark ? 'dark' : 'light');
-        }
-    }, []);
+
+    const [currentPage, setCurrentPage] = useState<string>(() => {
+        const hash = window.location.hash.replace('#', '');
+        return Object.values(Page).includes(hash as Page) ? hash : Page.Home;
+    });
 
     useEffect(() => {
         document.documentElement.className = theme;
-        localStorage.setItem('theme', theme);
     }, [theme]);
+    
+    const toggleTheme = useCallback(() => {
+        setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+    }, []);
 
     useEffect(() => {
-        const unsubscribe = onAuthChange(async (user) => {
-            setUser(user);
-            if (user) {
-                const isAdminUser = await checkIsAdmin(user);
-                setIsAdmin(isAdminUser);
+        const unsubscribe = onAuthChange(async (firebaseUser) => {
+            setUser(firebaseUser);
+            if (firebaseUser) {
+                const adminStatus = await checkIsAdmin(firebaseUser);
+                setIsAdmin(adminStatus);
             } else {
                 setIsAdmin(false);
             }
-            setAuthLoading(false);
+            setLoading(false);
         });
         return () => unsubscribe();
     }, []);
-    
-    useEffect(() => {
-        const handleHashChange = () => {
-            const hash = window.location.hash.replace('#', '');
-            if (hash.startsWith('profession/')) {
-                setCurrentPage(hash);
-            } else if (Object.values(Page).includes(hash as Page)) {
-                setCurrentPage(hash);
-            } else if (hash === '') {
-                 setCurrentPage(Page.Home);
-            }
-        };
-        window.addEventListener('hashchange', handleHashChange);
-        handleHashChange(); // Check on initial load
-        return () => window.removeEventListener('hashchange', handleHashChange);
+
+    const handleNavigate = useCallback((page: string) => {
+        window.scrollTo(0, 0);
+        setCurrentPage(page);
+        window.location.hash = page;
     }, []);
 
-    const toggleTheme = () => {
-        setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
-    };
-    
-    const handleNavigate = (page: string) => {
-        window.location.hash = page;
-        // The hashchange listener will call setCurrentPage
-    };
+    useEffect(() => {
+        const handlePopState = () => {
+            const hash = window.location.hash.replace('#', '');
+            const page = Object.values(Page).includes(hash as Page) ? hash : (hash.startsWith('profession/') ? hash : Page.Home);
+            setCurrentPage(page);
+        };
+        window.addEventListener('popstate', handlePopState);
+        handlePopState();
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, []);
 
     const renderPage = () => {
-        if (authLoading) return <div className="flex items-center justify-center h-screen">Loading...</div>;
-        
         if (currentPage.startsWith('profession/')) {
             const slug = currentPage.split('/')[1];
             return <ProfessionPage slug={slug} />;
         }
 
-        if (currentPage === Page.AdminPage) {
-            return isAdmin ? <AdminPage /> : <AdminLoginPage onAdminLogin={() => handleNavigate(Page.AdminPage)} />;
-        }
-        if (currentPage === Page.LoginPage && user) {
-             handleNavigate(Page.User); // Redirect if logged in
-             return null;
-        }
-
-        const pageContent = {
+        const siteContent = {
             banners: constants.BANNERS,
             studioTools: constants.studioTools,
             testimonials: constants.testimonials,
             pricingPlans: constants.pricingPlans,
         };
 
+        const pageEnumKey = Object.keys(Page).find(key => Page[key as keyof typeof Page] === currentPage);
+
         switch (currentPage) {
-            case Page.Home: return <HomePage onNavigate={handleNavigate} content={pageContent} />;
+            case Page.Home: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
+            case Page.Community: return <CommunityPage onNavigate={handleNavigate} />;
+            case Page.Affiliates: return <AffiliatesPage onNavigate={handleNavigate} />;
+            case Page.AboutUs: return <AboutUsPage />;
+            case Page.FAQ: return <FAQPage faqs={constants.FAQ_DATA} />;
+            case Page.Contact: return <ContactPage />;
+            case Page.TermsOfService: return <TermsOfServicePage />;
+            case Page.PrivacyPolicy: return <PrivacyPolicyPage />;
             case Page.MetaAdsGenerator: return <MetaAdsGeneratorPage />;
             case Page.GoogleAdsGenerator: return <GoogleAdsGeneratorPage />;
             case Page.SocialPostGenerator: return <SocialPostGeneratorPage />;
@@ -174,7 +168,6 @@ const App: React.FC = () => {
             case Page.CoverPhotoGenerator: return <CoverPhotoGeneratorPage />;
             case Page.AvatarGenerator: return <AvatarGeneratorPage />;
             case Page.MagicTextEditor: return <MagicTextEditorPage />;
-            case Page.CreativeStudio: return <CreativeStudioPage />;
             case Page.VideoGenerator: return <VideoGeneratorPage />;
             case Page.AnimatedGifGenerator: return <AnimatedGifGeneratorPage />;
             case Page.VideoToVideoGenerator: return <VideoToVideoGeneratorPage />;
@@ -215,37 +208,43 @@ const App: React.FC = () => {
             case Page.BadgeAndUniformGenerator: return <BadgeAndUniformGeneratorPage />;
             case Page.PersonalizedPenGenerator: return <PersonalizedPenGeneratorPage />;
             case Page.StorybookGenerator: return <StorybookGeneratorPage />;
+            case Page.ColoringBookGenerator: return <ColoringBookGeneratorPage />;
+            case Page.GameGenerator: return <GameGeneratorPage />;
             case Page.ContractGenerator: return <ContractGeneratorPage />;
+            case Page.CreativeStudio: return <CreativeStudioPage />;
             case Page.Editor: return <EditorPage />;
-            case Page.MyContent: return <MyContentPage onNavigate={handleNavigate}/>;
-            case Page.User: return user ? <UserPage user={user} onNavigate={handleNavigate} /> : <LoginPage onNavigate={handleNavigate}/>;
+            case Page.MyContent: return <MyContentPage onNavigate={handleNavigate} />;
+            case Page.User: return <UserPage user={user} onNavigate={handleNavigate} />;
             case Page.PaidTrafficService: return <PaidTrafficServicePage />;
-            case Page.LoginPage: return <LoginPage onNavigate={handleNavigate}/>;
-            case Page.AboutUs: return <AboutUsPage />;
-            case Page.Affiliates: return <AffiliatesPage onNavigate={handleNavigate} />;
-            case Page.Community: return <CommunityPage onNavigate={handleNavigate} />;
-            case Page.Contact: return <ContactPage />;
-            case Page.FAQ: return <FAQPage faqs={constants.FAQ_DATA} />;
-            case Page.PrivacyPolicy: return <PrivacyPolicyPage />;
-            case Page.TermsOfService: return <TermsOfServicePage />;
-            default: return <HomePage onNavigate={handleNavigate} content={pageContent} />;
+            case Page.LoginPage: return <LoginPage onNavigate={handleNavigate} />;
+            case Page.AdminPage: return isAdmin ? <AdminPage /> : <AdminLoginPage onAdminLogin={() => handleNavigate(Page.AdminPage)} />;
+            case Page.AdminLoginPage: return <AdminLoginPage onAdminLogin={() => handleNavigate(Page.AdminPage)} />;
+            case Page.Youtubers: return <ProfessionalsPage type="Youtubers" />;
+            case Page.Influencers: return <ProfessionalsPage type="Influencers" />;
+            case Page.Agencies: return <ProfessionalsPage type="Agencies" />;
+            case Page.Freelancers: return <ProfessionalsPage type="Freelancers" />;
+            default: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
         }
     };
 
-    const isHomePage = currentPage === Page.Home;
+    if (loading) {
+        return <div>Carregando...</div>;
+    }
 
     return (
-        <div className="bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen">
+        <>
             <GoogleTranslateLoader />
             <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />
-            <main className={`pt-20 ${isHomePage ? '' : 'container mx-auto px-4 sm:px-6 lg:px-8 py-8'}`}>
-                {isHomePage && <HeroSection />}
-                {renderPage()}
+            <main className="main-content pt-20">
+                <Suspense fallback={<div>Carregando página...</div>}>
+                    {renderPage()}
+                </Suspense>
             </main>
-            {!isHomePage && <Footer onNavigate={handleNavigate} />}
-            <ChatWidget />
-        </div>
+            <Footer onNavigate={handleNavigate} />
+            {user && !isAdmin && <ChatWidget />}
+        </>
     );
 };
 
+// FIX: Add default export to resolve the error in index.tsx.
 export default App;
