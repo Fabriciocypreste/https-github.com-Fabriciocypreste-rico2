@@ -1,30 +1,14 @@
-
-
 import React, { useState, useRef, lazy, Suspense } from 'react';
 import { Page } from '../types';
-// FIX: Update Firebase User type import to use the compat version.
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
 
 // Lazy load tab content components for better performance
 const MyContentPage = lazy(() => import('./MyContentPage'));
 const BrandKitPage = lazy(() => import('./BrandKitPage'));
 
-
-// Define the type for collaborators
-interface Collaborator {
-    name: string;
-    email: string;
-}
-
-// FIX: The User type is available on the top-level firebase namespace with the compat library.
-type User = firebase.User;
-
-// Update the UserPageTab type to include the new 'team' tab
-type UserPageTab = 'content' | 'kit' | 'subscription' | 'history' | 'team';
+// Update the UserPageTab type to remove the 'team' tab
+type UserPageTab = 'content' | 'kit' | 'subscription' | 'history';
 
 interface UserPageProps {
-    user: User | null;
     onNavigate: (page: string) => void;
 }
 
@@ -72,77 +56,6 @@ const PhotoUploadModal: React.FC<{
                     <button onClick={handleSaveClick} className="btn-primary" disabled={!preview}>Guardar</button>
                 </div>
             </div>
-        </div>
-    );
-};
-
-const TeamSection: React.FC = () => {
-    // Mock data for collaborators
-    const [collaborators, setCollaborators] = useState<Collaborator[]>([
-        { name: 'Colaborador 1', email: 'colab1@example.com' },
-    ]);
-    const [newEmail, setNewEmail] = useState('');
-    const [isAdding, setIsAdding] = useState(false);
-    const maxCollaborators = 2;
-
-    const handleAddCollaborator = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (newEmail && collaborators.length < maxCollaborators) {
-            // In a real app, you would send an invitation here
-            setCollaborators([...collaborators, { name: `Convidado`, email: newEmail }]);
-            setNewEmail('');
-            setIsAdding(false);
-        }
-    };
-    
-    const handleRemoveCollaborator = (emailToRemove: string) => {
-        setCollaborators(collaborators.filter(c => c.email !== emailToRemove));
-    };
-
-    return (
-         <div className="bg-white dark:bg-[var(--bg-tertiary)] border border-gray-200 dark:border-slate-700 p-8 rounded-2xl shadow-lg">
-            <div className="flex justify-between items-center mb-6">
-                <div>
-                    <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Gerir Equipa</h3>
-                    <p className="text-gray-600 dark:text-gray-400">Você pode adicionar até {maxCollaborators} colaboradores.</p>
-                </div>
-                <span className="font-bold text-lg text-purple-600 dark:text-purple-400">{collaborators.length}/{maxCollaborators}</span>
-            </div>
-
-            <div className="space-y-4">
-                {collaborators.map(collab => (
-                    <div key={collab.email} className="flex justify-between items-center bg-gray-50 dark:bg-black/20 p-4 rounded-lg">
-                        <div>
-                            <p className="font-semibold text-gray-800 dark:text-gray-200">{collab.name}</p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">{collab.email}</p>
-                        </div>
-                        <button onClick={() => handleRemoveCollaborator(collab.email)} className="text-red-500 hover:text-red-700 font-semibold text-sm">Remover</button>
-                    </div>
-                ))}
-            </div>
-
-            {collaborators.length < maxCollaborators && (
-                <div className="mt-6">
-                    {isAdding ? (
-                        <form onSubmit={handleAddCollaborator} className="flex gap-2">
-                            <input
-                                type="email"
-                                value={newEmail}
-                                onChange={(e) => setNewEmail(e.target.value)}
-                                placeholder="E-mail do colaborador"
-                                className="form-input flex-grow"
-                                required
-                            />
-                            <button type="submit" className="btn-primary">Convidar</button>
-                            <button type="button" onClick={() => setIsAdding(false)} className="btn-secondary">&times;</button>
-                        </form>
-                    ) : (
-                        <button onClick={() => setIsAdding(true)} className="w-full btn-secondary border-dashed">
-                            <i className="fas fa-plus mr-2"></i>Adicionar Colaborador
-                        </button>
-                    )}
-                </div>
-            )}
         </div>
     );
 };
@@ -202,20 +115,17 @@ const HistorySection = () => {
 };
 
 
-const UserPage: React.FC<UserPageProps> = ({ user, onNavigate }) => {
+const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
     const [activeTab, setActiveTab] = useState<UserPageTab>('content');
     
     const [avatarUrl, setAvatarUrl] = useState(
-        user?.photoURL || `https://i.pravatar.cc/150?u=${user?.uid || 'default'}`
+        `https://i.pravatar.cc/150?u=default`
     );
     const [showPhotoModal, setShowPhotoModal] = useState(false);
 
-    const userName = user?.displayName || user?.email?.split('@')[0] || 'Utilizador';
-    const userEmail = user?.email || 'Nenhum e-mail fornecido';
+    const userName = 'Utilizador';
+    const userEmail = 'seu@email.com';
     
-    // Mock user plan to show/hide agency features
-    const userPlan = 'Plano Agência';
-
     const TABS = [
         { id: 'content', label: 'Meu Conteúdo', icon: 'fa-folder' },
         { id: 'kit', label: 'Kit de Marca', icon: 'fa-swatchbook' },
@@ -223,10 +133,6 @@ const UserPage: React.FC<UserPageProps> = ({ user, onNavigate }) => {
         { id: 'history', label: 'Histórico', icon: 'fa-history' },
     ];
     
-    if (userPlan === 'Plano Agência') {
-        TABS.push({ id: 'team', label: 'Equipa', icon: 'fa-users' });
-    }
-
     const renderTabContent = () => {
         switch (activeTab) {
             case 'content':
@@ -237,15 +143,13 @@ const UserPage: React.FC<UserPageProps> = ({ user, onNavigate }) => {
                 return <SubscriptionSection />;
             case 'history':
                 return <HistorySection />;
-            case 'team':
-                return userPlan === 'Plano Agência' ? <TeamSection /> : null;
             default:
                 return null;
         }
     };
 
     const handleSavePhoto = (newAvatarDataUrl: string) => {
-        // In a real app, you would upload this to storage and update the user profile in Firebase.
+        // In a real app, you would upload this to storage and update a user profile.
         // For this demo, we just update the local state.
         setAvatarUrl(newAvatarDataUrl);
         setShowPhotoModal(false);

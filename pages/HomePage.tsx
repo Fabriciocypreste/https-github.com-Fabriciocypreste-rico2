@@ -4,8 +4,7 @@ import PricingCard from '../components/PricingCard';
 import TestimonialSlider from '../components/TestimonialSlider';
 import ToolCard from '../components/ToolCard';
 import ToolIconsBar from '../components/ToolIconsBar';
-import BannerSlider from '../components/BannerSlider';
-import BannerCustomizationModal from '../components/BannerCustomizationModal';
+import HeroSection from '../components/HeroSection';
 
 interface SiteContent {
     banners: Banner[];
@@ -28,11 +27,9 @@ const StatsCard: React.FC<{ icon: string, value: string, label: string }> = ({ i
 );
 
 const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
-    const { studioTools, pricingPlans, testimonials, banners } = content;
+    const { studioTools, pricingPlans, testimonials } = content;
     const [activeCategory, setActiveCategory] = useState('Todos');
     const [searchTerm, setSearchTerm] = useState('');
-    const [isBannerModalOpen, setIsBannerModalOpen] = useState(false);
-    const [currentBanners, setCurrentBanners] = useState(banners);
     const toolCardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
 
@@ -88,23 +85,10 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
             });
         };
     }, [filteredTools]);
-
-    const handleUpdateBanners = (updatedBanners: Banner[]) => {
-        setCurrentBanners(updatedBanners);
-        // Here you would also call a function to save the updated banners to your DB
-    };
-
-
+    
     return (
         <>
-            <BannerSlider slides={currentBanners} onOpenModal={() => setIsBannerModalOpen(true)} />
-            
-            <BannerCustomizationModal 
-                isOpen={isBannerModalOpen}
-                onClose={() => setIsBannerModalOpen(false)}
-                slides={currentBanners}
-                onUpdateSlides={handleUpdateBanners}
-            />
+            <HeroSection onNavigate={onNavigate} />
 
             <div className="container mx-auto px-6 -mt-20 relative z-10">
                 <ToolIconsBar tools={studioTools} onNavigate={onNavigate} />

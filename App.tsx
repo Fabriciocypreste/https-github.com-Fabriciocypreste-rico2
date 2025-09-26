@@ -1,7 +1,4 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-// FIX: Update Firebase User type import to use the compat version.
-import firebase from 'firebase/compat/app';
-import { onAuthChange, checkIsAdmin } from './services/firebaseService';
 import { Page } from './types';
 import * as constants from './constants';
 // FIX: Update to import the new Header component from the root directory.
@@ -45,8 +42,6 @@ const MenuGeneratorPage = lazy(() => import('./pages/MenuGeneratorPage'));
 // FIX: Completed truncated import statement.
 const PromotionalBannerGeneratorPage = lazy(() => import('./pages/PromotionalBannerGeneratorPage'));
 const AboutUsPage = lazy(() => import('./pages/AboutUsPage'));
-const AdminPage = lazy(() => import('./pages/AdminPage'));
-const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AffiliatesPage = lazy(() => import('./pages/AffiliatesPage'));
 const BackdropGeneratorPage = lazy(() => import('./pages/BackdropGeneratorPage'));
 const BadgeAndUniformGeneratorPage = lazy(() => import('./pages/BadgeAndUniformGeneratorPage'));
@@ -61,7 +56,6 @@ const FAQPage = lazy(() => import('./pages/FAQPage'));
 const GameGeneratorPage = lazy(() => import('./pages/GameGeneratorPage'));
 const InteriorDesignerPage = lazy(() => import('./pages/InteriorDesignerPage'));
 const LetterheadGeneratorPage = lazy(() => import('./pages/LetterheadGeneratorPage'));
-const LoginPage = lazy(() => import('./pages/LoginPage'));
 const MyContentPage = lazy(() => import('./pages/MyContentPage'));
 const NotepadAndEnvelopeGeneratorPage = lazy(() => import('./pages/NotepadAndEnvelopeGeneratorPage'));
 const PaidTrafficServicePage = lazy(() => import('./pages/PaidTrafficServicePage'));
@@ -87,9 +81,6 @@ const MockupGeneratorPage = lazy(() => import('./pages/MockupGeneratorPage'));
 export type Theme = 'light' | 'dark';
 
 const App: React.FC = () => {
-    const [user, setUser] = useState<firebase.User | null>(null);
-    const [isAdmin, setIsAdmin] = useState(false);
-    const [loading, setLoading] = useState(true);
     const [theme, setTheme] = useState<Theme>('dark');
 
     const [currentPage, setCurrentPage] = useState<string>(() => {
@@ -103,20 +94,6 @@ const App: React.FC = () => {
     
     const toggleTheme = useCallback(() => {
         setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
-    }, []);
-
-    useEffect(() => {
-        const unsubscribe = onAuthChange(async (firebaseUser) => {
-            setUser(firebaseUser);
-            if (firebaseUser) {
-                const adminStatus = await checkIsAdmin(firebaseUser);
-                setIsAdmin(adminStatus);
-            } else {
-                setIsAdmin(false);
-            }
-            setLoading(false);
-        });
-        return () => unsubscribe();
     }, []);
 
     const handleNavigate = useCallback((page: string) => {
@@ -214,11 +191,8 @@ const App: React.FC = () => {
             case Page.CreativeStudio: return <CreativeStudioPage />;
             case Page.Editor: return <EditorPage />;
             case Page.MyContent: return <MyContentPage onNavigate={handleNavigate} />;
-            case Page.User: return <UserPage user={user} onNavigate={handleNavigate} />;
+            case Page.User: return <UserPage onNavigate={handleNavigate} />;
             case Page.PaidTrafficService: return <PaidTrafficServicePage />;
-            case Page.LoginPage: return <LoginPage onNavigate={handleNavigate} />;
-            case Page.AdminPage: return isAdmin ? <AdminPage /> : <AdminLoginPage onAdminLogin={() => handleNavigate(Page.AdminPage)} />;
-            case Page.AdminLoginPage: return <AdminLoginPage onAdminLogin={() => handleNavigate(Page.AdminPage)} />;
             case Page.Youtubers: return <ProfessionalsPage type="Youtubers" />;
             case Page.Influencers: return <ProfessionalsPage type="Influencers" />;
             case Page.Agencies: return <ProfessionalsPage type="Agencies" />;
@@ -227,21 +201,17 @@ const App: React.FC = () => {
         }
     };
 
-    if (loading) {
-        return <div>Carregando...</div>;
-    }
-
     return (
         <>
             <GoogleTranslateLoader />
             <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />
-            <main className="main-content pt-20">
+            <main className={`main-content ${currentPage !== Page.Home ? 'pt-20' : ''}`}>
                 <Suspense fallback={<div>Carregando página...</div>}>
                     {renderPage()}
                 </Suspense>
             </main>
             <Footer onNavigate={handleNavigate} />
-            {user && !isAdmin && <ChatWidget />}
+            <ChatWidget />
         </>
     );
 };
