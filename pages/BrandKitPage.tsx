@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BrandKit } from '../types';
+import { supabase } from '../services/supabaseService';
 
 interface BrandKitPageProps {
     // No user prop needed anymore
 }
 
-const BRAND_KIT_STORAGE_KEY = 'publixy-brand-kit';
+const BRAND_KIT_USER_ID = 'local_user'; // Using a static ID for demo purposes without auth
 
 const BrandKitPage: React.FC<BrandKitPageProps> = () => {
     const [brandKit, setBrandKit] = useState<BrandKit>({
@@ -20,16 +21,25 @@ const BrandKitPage: React.FC<BrandKitPageProps> = () => {
     const logoInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const loadBrandKit = () => {
+        const loadBrandKit = async () => {
             setIsLoading(true);
             try {
-                const savedKitJSON = localStorage.getItem(BRAND_KIT_STORAGE_KEY);
-                if (savedKitJSON) {
-                    setBrandKit(JSON.parse(savedKitJSON));
+                const { data, error } = await supabase
+                    .from('brand_kits')
+                    .select('*')
+                    .eq('id', BRAND_KIT_USER_ID)
+                    .single();
+
+                if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found, which is fine on first load.
+                    throw error;
+                }
+                
+                if (data) {
+                    setBrandKit(data);
                 }
             } catch (err) {
-                console.error("Failed to load brand kit from localStorage:", err);
-                setError("Não foi possível carregar o Kit de Marca localmente.");
+                console.error("Failed to load brand kit from Supabase:", err);
+                setError("Não foi possível carregar o Kit de Marca do banco de dados.");
             } finally {
                 setIsLoading(false);
             }
@@ -37,12 +47,17 @@ const BrandKitPage: React.FC<BrandKitPageProps> = () => {
         loadBrandKit();
     }, []);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         try {
-            localStorage.setItem(BRAND_KIT_STORAGE_KEY, JSON.stringify(brandKit));
-            alert('Kit de Marca guardado com sucesso no seu navegador!');
+            const { error } = await supabase
+                .from('brand_kits')
+                .upsert({ id: BRAND_KIT_USER_ID, ...brandKit });
+
+            if (error) throw error;
+            
+            alert('Kit de Marca guardado com sucesso!');
         } catch (err) {
-            console.error("Failed to save brand kit to localStorage:", err);
+            console.error("Failed to save brand kit to Supabase:", err);
             alert(`Erro ao guardar o Kit de Marca.`);
         }
     };

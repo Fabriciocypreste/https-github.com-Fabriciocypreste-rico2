@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion, generateBannerVariations } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
+import VariationSuggestions from '../components/VariationSuggestions';
 
 const PromotionalBannerGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -20,8 +21,10 @@ const PromotionalBannerGeneratorPage: React.FC = () => {
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const [variations, setVariations] = useState<any[]>([]);
+    const [variationsLoading, setVariationsLoading] = useState(false);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
@@ -61,6 +64,30 @@ const PromotionalBannerGeneratorPage: React.FC = () => {
         } finally {
             setExampleLoading(false);
         }
+    };
+
+    const handleGenerateVariations = async () => {
+        setVariationsLoading(true);
+        setVariations([]);
+        setError(null);
+        try {
+            const results = await generateBannerVariations(formData);
+            setVariations(results);
+        } catch (err: any) {
+            setError(err.message || 'Falha ao gerar variações.');
+        } finally {
+            setVariationsLoading(false);
+        }
+    };
+
+    const handleSelectVariation = (variation: any) => {
+        setFormData(prev => ({
+            ...prev,
+            headline: variation.headline || prev.headline,
+            offer: variation.offer || prev.offer,
+            style: variation.style || prev.style
+        }));
+        setVariations([]);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -121,6 +148,28 @@ const PromotionalBannerGeneratorPage: React.FC = () => {
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
+                    />
+                    
+                    <div className="!mt-8 border-t border-gray-200 dark:border-slate-700 pt-6">
+                        <button
+                            type="button"
+                            onClick={handleGenerateVariations}
+                            className="w-full btn-secondary text-purple-600 dark:text-purple-400 border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/40"
+                            disabled={variationsLoading || isLoading}
+                        >
+                            {variationsLoading ? <span className="loading-dots">A Sugerir</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Sugerir Variações de Texto e Estilo</>}
+                        </button>
+                    </div>
+
+                    <VariationSuggestions
+                        variations={variations}
+                        isLoading={variationsLoading}
+                        onSelect={handleSelectVariation}
+                        fields={[
+                            { key: 'headline', label: 'Título' },
+                            { key: 'offer', label: 'Oferta' },
+                            { key: 'style', label: 'Estilo' },
+                        ]}
                     />
 
                     <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Faixa" submitIcon="fa-magic-wand-sparkles" />

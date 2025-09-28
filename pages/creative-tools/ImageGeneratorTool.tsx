@@ -214,7 +214,13 @@ const ImageGeneratorTool: React.FC = () => {
                                Estilo Artístico
                             </label>
                             <select name="style" id="style" value={promptParts.style} onChange={handleChange} className="w-full form-select p-3 text-base">
-                                <option>Fotografia Realista</option><option>Arte Digital</option><option>Cinematográfico</option><option>Pintura a Óleo</option><option>Fantasia</option><option>3D Render</option>
+                                <option>Fotografia Realista</option>
+                                <option>Arte Digital</option>
+                                <option>Pixel Art</option>
+                                <option>Cartoon 3D</option>
+                                <option>Cinematográfico</option>
+                                <option>Pintura a Óleo</option>
+                                <option>Fantasia</option>
                             </select>
                         </div>
                         <div className="space-y-2">

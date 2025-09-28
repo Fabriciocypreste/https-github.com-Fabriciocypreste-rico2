@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+import { generateImage, generateFormExample, generateTextSuggestion, generateFlyerVariations } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
+import VariationSuggestions from '../components/VariationSuggestions';
 
 const PartyFlyerGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -13,6 +14,7 @@ const PartyFlyerGeneratorPage: React.FC = () => {
         date: 'Sábado, 28 de Dezembro',
         location: 'Club Vision',
         attractions: 'DJ Future, Live VJ Set',
+        style: 'Vibrante e futurista, com tipografia digital e elementos de glitch art',
     });
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
@@ -21,8 +23,10 @@ const PartyFlyerGeneratorPage: React.FC = () => {
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const [variations, setVariations] = useState<any[]>([]);
+    const [variationsLoading, setVariationsLoading] = useState(false);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
@@ -52,8 +56,9 @@ const PartyFlyerGeneratorPage: React.FC = () => {
                 date: { type: Type.STRING },
                 location: { type: Type.STRING },
                 attractions: { type: Type.STRING },
+                style: { type: Type.STRING },
             },
-            required: ["eventName", "theme", "date", "location", "attractions"]
+            required: ["eventName", "theme", "date", "location", "attractions", "style"]
         };
         try {
             const exampleData = await generateFormExample(prompt, schema);
@@ -66,13 +71,37 @@ const PartyFlyerGeneratorPage: React.FC = () => {
         }
     };
 
+    const handleGenerateVariations = async () => {
+        setVariationsLoading(true);
+        setVariations([]);
+        setError(null);
+        try {
+            const results = await generateFlyerVariations(formData);
+            setVariations(results);
+        } catch (err: any) {
+            setError(err.message || 'Falha ao gerar variações.');
+        } finally {
+            setVariationsLoading(false);
+        }
+    };
+
+    const handleSelectVariation = (variation: any) => {
+        setFormData(prev => ({
+            ...prev,
+            eventName: variation.eventName || prev.eventName,
+            attractions: variation.attractions || prev.attractions,
+            style: variation.style || prev.style
+        }));
+        setVariations([]); // Hide suggestions after selection
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setError(null);
         setImageUrl(null);
         try {
-            const prompt = `Crie um design de flyer para uma festa (formato 9:16, vertical). Nome da Festa: "${formData.eventName}". Tema: ${formData.theme}. Data: ${formData.date}. Local: ${formData.location}. Atrações: ${formData.attractions}. O design deve ser vibrante, chamativo e adequado ao tema da festa.`;
+            const prompt = `Crie um design de flyer para uma festa (formato 9:16, vertical). Nome da Festa: "${formData.eventName}". Tema: ${formData.theme}. Data: ${formData.date}. Local: ${formData.location}. Atrações: ${formData.attractions}. O design deve ser ${formData.style}.`;
             const url = await generateImage(prompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
@@ -123,10 +152,33 @@ const PartyFlyerGeneratorPage: React.FC = () => {
                         <FormField name="location" label="Local" icon="fa-map-marker-alt" iconColor="text-pink-500" value={formData.location} onChange={handleChange} onAIAssist={() => handleAIAssist('location', 'Local')} isAILoading={aiLoadingFields.location} />
                     </div>
                     <FormField name="attractions" label="Atrações Principais" icon="fa-star" iconColor="text-pink-500" value={formData.attractions} onChange={handleChange} onAIAssist={() => handleAIAssist('attractions', 'Atrações Principais')} isAILoading={aiLoadingFields.attractions} />
+                    <FormField name="style" label="Estilo Visual" icon="fa-palette" iconColor="text-pink-500" value={formData.style} onChange={handleChange} onAIAssist={() => handleAIAssist('style', 'Estilo Visual')} isAILoading={aiLoadingFields.style} />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
+                    />
+
+                    <div className="!mt-8 border-t border-gray-200 dark:border-slate-700 pt-6">
+                        <button
+                            type="button"
+                            onClick={handleGenerateVariations}
+                            className="w-full btn-secondary text-purple-600 dark:text-purple-400 border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/40"
+                            disabled={variationsLoading || isLoading}
+                        >
+                            {variationsLoading ? <span className="loading-dots">A Sugerir</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Sugerir Variações de Texto e Estilo</>}
+                        </button>
+                    </div>
+
+                    <VariationSuggestions
+                        variations={variations}
+                        isLoading={variationsLoading}
+                        onSelect={handleSelectVariation}
+                        fields={[
+                            { key: 'eventName', label: 'Nome do Evento' },
+                            { key: 'attractions', label: 'Atrações' },
+                            { key: 'style', label: 'Estilo' },
+                        ]}
                     />
 
                     <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Flyer" submitIcon="fa-magic-wand-sparkles" />

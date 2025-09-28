@@ -11,7 +11,7 @@ const LogoGeneratorPage: React.FC = () => {
         companyName: 'InovaTech',
         industry: 'Tecnologia e Software',
         style: 'Minimalista e moderno',
-        colors: 'Azul e cinza',
+        primaryColor: '#8b5cf6',
         icon: 'Um cérebro estilizado com circuitos',
     });
     const [isLoading, setIsLoading] = useState(false);
@@ -50,10 +50,10 @@ const LogoGeneratorPage: React.FC = () => {
                 companyName: { type: Type.STRING },
                 industry: { type: Type.STRING },
                 style: { type: Type.STRING },
-                colors: { type: Type.STRING },
+                primaryColor: { type: Type.STRING, description: "Uma cor primária em formato hexadecimal (ex: #FF5733)." },
                 icon: { type: Type.STRING },
             },
-            required: ["companyName", "industry", "style", "colors", "icon"]
+            required: ["companyName", "industry", "style", "primaryColor", "icon"]
         };
         try {
             const exampleData = await generateFormExample(prompt, schema);
@@ -135,26 +135,32 @@ const LogoGeneratorPage: React.FC = () => {
                         onAIAssist={() => handleAIAssist('industry', 'Ramo de Atividade')}
                         isAILoading={aiLoadingFields.industry}
                     />
-                    <FormField
-                        name="style"
-                        label="Estilo"
-                        icon="fa-palette"
-                        iconColor="text-blue-500"
-                        value={formData.style}
-                        onChange={handleChange}
-                        onAIAssist={() => handleAIAssist('style', 'Estilo')}
-                        isAILoading={aiLoadingFields.style}
-                    />
-                     <FormField
-                        name="colors"
-                        label="Cores"
-                        icon="fa-swatchbook"
-                        iconColor="text-blue-500"
-                        value={formData.colors}
-                        onChange={handleChange}
-                        onAIAssist={() => handleAIAssist('colors', 'Cores')}
-                        isAILoading={aiLoadingFields.colors}
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <FormField
+                            name="style"
+                            label="Estilo"
+                            icon="fa-palette"
+                            iconColor="text-blue-500"
+                            value={formData.style}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('style', 'Estilo')}
+                            isAILoading={aiLoadingFields.style}
+                        />
+                        <div className="space-y-1">
+                            <label htmlFor="primaryColor" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                <i className="fas fa-swatchbook w-6 text-center text-lg mr-2 text-blue-500"></i>
+                                Cor Principal
+                            </label>
+                            <input
+                                type="color"
+                                id="primaryColor"
+                                name="primaryColor"
+                                value={formData.primaryColor}
+                                onChange={handleChange}
+                                className="w-full h-12 p-1 rounded-lg border border-[var(--form-border)] bg-[var(--form-bg)] cursor-pointer"
+                            />
+                        </div>
+                    </div>
                      <FormField
                         name="icon"
                         label="Ideia de Ícone"

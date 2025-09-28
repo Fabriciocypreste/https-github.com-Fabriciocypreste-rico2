@@ -83,7 +83,7 @@ const FaqItemComponent: React.FC<FaqItemComponentProps> = ({ item, isOpen, onCli
             >
                 <div className="overflow-hidden">
                     <div className="px-6 pb-6 text-slate-300">
-                        <p className="whitespace-pre-line text-justify border-l-2 border-purple-500 pl-4">{item.answer}</p>
+                        <p className="whitespace-pre-line border-l-2 border-purple-500 pl-4">{item.answer}</p>
                     </div>
                 </div>
             </div>

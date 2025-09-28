@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 const languages = [
-    { code: 'pt', name: 'Português', countryCode: 'br' },
+    { code: 'pt-BR', name: 'Português (Brasil)', countryCode: 'br' },
+    { code: 'pt-PT', name: 'Português (Portugal)', countryCode: 'pt' },
     { code: 'en', name: 'English', countryCode: 'us' },
     { code: 'es', name: 'Español', countryCode: 'es' },
     { code: 'fr', name: 'Français', countryCode: 'fr' },
@@ -20,22 +21,33 @@ const LanguageSwitcher: React.FC = () => {
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const getCookie = (name: string): string | null => {
-            const value = `; ${document.cookie}`;
-            const parts = value.split(`; ${name}=`);
-            if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-            return null;
-        };
-
-        const currentLangCookie = getCookie('googtrans');
-        if (currentLangCookie) {
-            const langCode = currentLangCookie.split('/')[2];
-            const lang = languages.find(l => l.code === langCode);
+        // 1. Tenta carregar do localStorage
+        const savedLangCode = localStorage.getItem('publixy-lang');
+        if (savedLangCode) {
+            const lang = languages.find(l => l.code === savedLangCode);
             if (lang) {
                 setSelectedLanguage(lang);
             }
-        }
+        } else {
+            // 2. Fallback para o cookie se não houver preferência no localStorage
+            const getCookie = (name: string): string | null => {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
+                return null;
+            };
 
+            const currentLangCookie = getCookie('googtrans');
+            if (currentLangCookie) {
+                const langCode = currentLangCookie.split('/')[2];
+                // Se for 'pt', o padrão é o do Brasil
+                const lang = languages.find(l => l.code.startsWith(langCode));
+                if (lang) {
+                    setSelectedLanguage(lang);
+                }
+            }
+        }
+        
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
@@ -52,19 +64,21 @@ const LanguageSwitcher: React.FC = () => {
         const lang = languages.find(l => l.code === langCode);
         if (lang) {
             setSelectedLanguage(lang);
+            localStorage.setItem('publixy-lang', lang.code);
         }
         setIsOpen(false);
     
-        // Find the <select> element created by Google Translate and trigger a change event.
-        // This is more reliable than reloading the page and avoids a full page refresh.
+        const googleLangCode = langCode.split('-')[0];
+
+        // Encontra o elemento <select> criado pelo Google Translate e dispara um evento de mudança.
         const googleTranslateElement = document.getElementById('google_translate_element');
         const select = googleTranslateElement?.querySelector('select.goog-te-combo') as HTMLSelectElement | null;
     
         if (select) {
-            select.value = langCode;
+            select.value = googleLangCode;
             select.dispatchEvent(new Event('change', { bubbles: true }));
         } else {
-            console.error("Could not find Google Translate select element to change language.");
+            console.error("Não foi possível encontrar o elemento select do Google Translate para alterar o idioma.");
         }
     };
 
@@ -74,7 +88,7 @@ const LanguageSwitcher: React.FC = () => {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="w-12 h-10 rounded-full flex items-center justify-center bg-white transition-colors"
-                aria-label="Change language"
+                aria-label="Mudar idioma"
             >
                 <img
                     src={`https://flagcdn.com/w40/${selectedLanguage.countryCode}.png`}
@@ -84,7 +98,7 @@ const LanguageSwitcher: React.FC = () => {
             </button>
 
             {isOpen && (
-                <div className="absolute top-full right-0 mt-2 w-48 bg-white/90 dark:bg-[#1C163A]/90 backdrop-blur-md border border-black/10 dark:border-white/10 rounded-lg shadow-xl p-2 z-40">
+                <div className="absolute top-full right-0 mt-2 w-52 bg-white/90 dark:bg-[#1C163A]/90 backdrop-blur-md border border-black/10 dark:border-white/10 rounded-lg shadow-xl p-2 z-40">
                     <ul className="space-y-1">
                         {languages.map(lang => (
                             <li key={lang.code}>

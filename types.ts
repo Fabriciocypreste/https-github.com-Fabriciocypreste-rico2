@@ -27,6 +27,8 @@ export interface Banner {
     text: string;
 }
 
+export type Theme = 'light' | 'dark';
+
 export enum Page {
     Home = 'home',
     Community = 'community',
@@ -92,6 +94,8 @@ export enum Page {
     Editor = 'editor',
     MyContent = 'my-content',
     User = 'user',
+// FIX: Add 'FanProfile' to the Page enum to resolve the error in App.tsx.
+    FanProfile = 'fan-profile',
     PaidTrafficService = 'paid-traffic-service',
     Youtubers = 'youtubers',
     Influencers = 'influencers',
@@ -207,6 +211,7 @@ export interface UseCase {
 export interface Profession {
     name: string;
     slug: string;
+    icon: string;
     description: string;
     tools: AIToolRecommendation[];
     useCases: UseCase[];

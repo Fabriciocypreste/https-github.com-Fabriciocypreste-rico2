@@ -19,19 +19,36 @@ interface HomePageProps {
 }
 
 const StatsCard: React.FC<{ icon: string, value: string, label: string }> = ({ icon, value, label }) => (
-    <div className="bg-white/75 dark:bg-slate-800/50 border border-gray-200/80 dark:border-slate-700 p-8 rounded-2xl text-center backdrop-blur-md shadow-lg shadow-purple-500/5">
+    <div className="stats-card-background p-8 rounded-2xl text-center backdrop-blur-md shadow-lg shadow-purple-500/5">
         <i className={`${icon} text-4xl text-purple-600 dark:text-purple-400 mb-4`}></i>
         <h4 className="text-5xl font-bold text-[var(--text-headings)]">{value}</h4>
-        <p className="mt-2 text-[var(--text-primary)]">{label}</p>
+        <p className="mt-2 text-[var(--text-primary)] text-center">{label}</p>
     </div>
 );
+
+const categoryIcons: { [key: string]: string } = {
+    'Todos': 'fa-th-large',
+    'Anúncios': 'fa-bullhorn',
+    'Redes Sociais': 'fa-share-square',
+    'Conteúdo de Texto': 'fa-file-alt',
+    'Conteúdo Visual': 'fa-image',
+    'Áudio': 'fa-music',
+    'Identidade Visual': 'fa-gem',
+    'Web': 'fa-globe',
+    'Marketing e Eventos': 'fa-calendar-alt',
+    'Design e Mockups': 'fa-tshirt',
+    'Design de Ambientes': 'fa-couch',
+    'Papelaria': 'fa-print',
+    'Kids & Família': 'fa-child',
+    'Documentos': 'fa-file-signature',
+};
+
 
 const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
     const { studioTools, pricingPlans, testimonials } = content;
     const [activeCategory, setActiveCategory] = useState('Todos');
     const [searchTerm, setSearchTerm] = useState('');
-    const toolCardRefs = useRef<(HTMLDivElement | null)[]>([]);
-
+    const animatedElementsRef = useRef<(HTMLElement | null)[]>([]);
 
     const categories = useMemo(() => ['Todos', ...new Set(studioTools.map(tool => tool.category))], [studioTools]);
 
@@ -65,132 +82,146 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, content }) => {
                 });
             },
             {
-                rootMargin: '0px',
+                rootMargin: '0px 0px -10% 0px',
                 threshold: 0.1,
             }
         );
-
-        const currentRefs = toolCardRefs.current;
-        currentRefs.forEach((ref) => {
-            if (ref) {
-                observer.observe(ref);
-            }
+        
+        const currentElements = animatedElementsRef.current;
+        currentElements.forEach((el) => {
+            if (el) observer.observe(el);
         });
 
         return () => {
-            currentRefs.forEach((ref) => {
-                if (ref) {
-                    observer.unobserve(ref);
-                }
+            currentElements.forEach((el) => {
+                if (el) observer.unobserve(el);
             });
         };
-    }, [filteredTools]);
+    }, [filteredTools]); // Re-observe when tools filter changes
     
     return (
         <>
             <HeroSection onNavigate={onNavigate} />
 
-            <div className="container mx-auto px-6 -mt-20 relative z-10">
-                <ToolIconsBar tools={studioTools} onNavigate={onNavigate} />
-            </div>
-
-            <div className="space-y-24 md:space-y-32">
-                {/* AI Tools Section */}
-                <section id="tools" className="container mx-auto px-6 text-center pt-10">
-                    <p className="font-semibold text-purple-600 dark:text-purple-400">Nossas Ferramentas</p>
-                    <h2 className="text-4xl font-bold text-[var(--text-headings)] mt-2">O Estúdio de IA Completo</h2>
-                    <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">Tudo o que precisa para criar, gerir e escalar o seu marketing, num só lugar.</p>
-                    
-                    <div className="relative max-w-2xl mx-auto mt-8">
-                        <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-purple-200 pointer-events-none"></i>
-                        <input
-                            type="text"
-                            placeholder="Pesquisar por nome ou categoria..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full form-input p-4 pl-12 text-base search-input-main"
-                            aria-label="Pesquisar ferramentas"
-                        />
+            <div>
+                {/* Tools Section - White Band */}
+                <div className="section-band-white">
+                    <div ref={(el) => { animatedElementsRef.current[0] = el; }} className="container mx-auto px-6 -mt-48 relative z-10 scroll-animate">
+                        <ToolIconsBar tools={studioTools} onNavigate={onNavigate} />
                     </div>
-
-                    <div className="flex justify-center flex-wrap gap-2 mt-8 mb-12">
-                        {categories.map(category => (
-                            <button
-                                key={category}
-                                onClick={() => setActiveCategory(category)}
-                                className={`px-4 py-2 text-sm font-semibold rounded-full transition-all duration-200 backdrop-blur-sm ${
-                                    activeCategory === category
-                                        ? 'bg-purple-600 text-white shadow-lg'
-                                        : 'bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-300 hover:bg-purple-500 hover:text-white border border-black/10 dark:border-white/10'
-                                }`}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {filteredTools.length > 0 ? (
-                            filteredTools.map((tool, index) => (
-                                <div
-                                    key={tool.page}
-                                    className="tool-card-wrapper"
-                                    ref={el => { toolCardRefs.current[index] = el; }}
-                                >
-                                    <ToolCard
-                                        tool={tool}
-                                        onNavigate={onNavigate}
-                                    />
-                                </div>
-                            ))
-                        ) : (
-                            <div className="col-span-full text-center py-16 text-[var(--text-secondary)]">
-                                <i className="fas fa-search fa-3x mb-4"></i>
-                                <p className="text-xl font-semibold text-[var(--text-headings)]">Nenhuma ferramenta encontrada</p>
-                                <p>Tente ajustar a sua pesquisa ou o filtro de categoria.</p>
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                {/* Stats Section */}
-                 <section className="container mx-auto px-6">
-                    <div className="text-center mb-12">
-                        <h2 className="text-4xl font-bold text-[var(--text-headings)]">Resultados que Falam por Si</h2>
-                        <p className="mt-4 text-[var(--text-secondary)]">Junte-se a uma comunidade crescente de criadores de sucesso.</p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-                        <StatsCard icon="fas fa-rocket" value="120+" label="Projetos de Sucesso" />
-                        <StatsCard icon="fas fa-users" value="180+" label="Clientes Felizes" />
-                        <StatsCard icon="fas fa-cogs" value="500k+" label="Conteúdos Gerados" />
-                    </div>
-                </section>
-
-                {/* Pricing Section */}
-                <section id="pricing" className="py-20">
-                    <div className="container mx-auto px-6 text-center">
-                        <h2 className="text-7xl md:text-9xl font-black text-gray-500/10 dark:text-white/5 select-none uppercase tracking-widest">
-                            Preços
-                        </h2>
-                        <div className="-mt-12 md:-mt-20">
-                            <h3 className="text-4xl font-bold text-[var(--text-headings)]">Encontre o Plano Perfeito</h3>
-                            <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">
-                                Preços flexíveis para equipas de todos os tamanhos. Escolha o plano certo para si e liberte o seu potencial de marketing.
-                            </p>
+                    <section id="tools" className="container mx-auto px-6 text-center pt-28 pb-24">
+                        <div ref={(el) => { animatedElementsRef.current[1] = el; }} className="scroll-animate">
+                            <p className="font-semibold text-purple-600 dark:text-purple-400">Nossas Ferramentas</p>
+                            <h2 className="text-4xl font-bold text-[var(--text-headings)] mt-2">O Estúdio de IA Completo</h2>
+                            <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">Tudo o que precisa para criar, gerir e escalar o seu marketing, num só lugar.</p>
                         </div>
-                        <div className="mt-16 grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-                            {pricingPlans.map(plan => (
-                                <div key={plan.name} className="h-full">
-                                    <PricingCard plan={plan} />
-                                </div>
+                        
+                        <div ref={(el) => { animatedElementsRef.current[2] = el; }} className="relative max-w-2xl mx-auto mt-8 scroll-animate" style={{ transitionDelay: '100ms' }}>
+                            <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-purple-200 pointer-events-none"></i>
+                            <input
+                                type="text"
+                                placeholder="Pesquisar por nome ou categoria..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full form-input p-4 pl-12 text-base search-input-main"
+                                aria-label="Pesquisar ferramentas"
+                            />
+                        </div>
+
+                        <div ref={(el) => { animatedElementsRef.current[3] = el; }} className="flex justify-center flex-wrap gap-3 mt-8 mb-12 scroll-animate" style={{ transitionDelay: '200ms' }}>
+                            {categories.map(category => (
+                                <button
+                                    key={category}
+                                    onClick={() => setActiveCategory(category)}
+                                    className={`flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent dark:focus:ring-offset-gray-900 focus:ring-purple-500 ${
+                                        activeCategory === category
+                                            ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow-lg shadow-purple-500/30 border-transparent'
+                                            : 'bg-slate-100 dark:bg-slate-800/50 dark:backdrop-blur-sm border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/20'
+                                    }`}
+                                >
+                                    <i className={`fas ${categoryIcons[category] || 'fa-tag'} mr-2 w-4 text-center`}></i>
+                                    <span>{category}</span>
+                                </button>
                             ))}
                         </div>
-                    </div>
-                </section>
 
-                {/* Testimonials Section */}
-                <TestimonialSlider testimonials={testimonials} />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            {filteredTools.length > 0 ? (
+                                filteredTools.map((tool, index) => (
+                                    <div
+                                        key={tool.page}
+                                        ref={(el) => { animatedElementsRef.current[4 + index] = el; }}
+                                        className="scroll-animate"
+                                        style={{ transitionDelay: `${(index % 4) * 100}ms` }}
+                                    >
+                                        <ToolCard
+                                            tool={tool}
+                                            onNavigate={onNavigate}
+                                        />
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="col-span-full text-center py-16 text-[var(--text-secondary)]">
+                                    <i className="fas fa-search fa-3x mb-4"></i>
+                                    <p className="text-xl font-semibold text-[var(--text-headings)]">Nenhuma ferramenta encontrada</p>
+                                    <p>Tente ajustar a sua pesquisa ou o filtro de categoria.</p>
+                                </div>
+                            )}
+                        </div>
+                    </section>
+                </div>
 
+                {/* Stats Section - Alternate Color Band */}
+                <div className="section-band-alternate">
+                    <section className="container mx-auto px-6 py-24">
+                        <div ref={(el) => { animatedElementsRef.current[50] = el; }} className="text-center mb-12 scroll-animate">
+                            <h2 className="text-4xl font-bold text-[var(--text-headings)]">Resultados que Falam por Si</h2>
+                            <p className="mt-4 text-[var(--text-secondary)]">Junte-se a uma comunidade crescente de criadores de sucesso.</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                            <div ref={(el) => { animatedElementsRef.current[51] = el; }} className="scroll-animate" style={{ transitionDelay: '100ms' }}>
+                                <StatsCard icon="fas fa-rocket" value="120+" label="Projetos de Sucesso" />
+                            </div>
+                             <div ref={(el) => { animatedElementsRef.current[52] = el; }} className="scroll-animate" style={{ transitionDelay: '200ms' }}>
+                                <StatsCard icon="fas fa-users" value="180+" label="Clientes Felizes" />
+                            </div>
+                            <div ref={(el) => { animatedElementsRef.current[53] = el; }} className="scroll-animate" style={{ transitionDelay: '300ms' }}>
+                                <StatsCard icon="fas fa-cogs" value="500k+" label="Conteúdos Gerados" />
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {/* Pricing Section - White Band */}
+                <div className="section-band-white">
+                    <section id="pricing" className="py-24">
+                        <div className="container mx-auto px-6 text-center">
+                            <div ref={(el) => { animatedElementsRef.current[54] = el; }} className="scroll-animate">
+                                <h2 className="text-7xl md:text-9xl font-black text-gray-500/10 dark:text-white/5 select-none uppercase tracking-widest">
+                                    Preços
+                                </h2>
+                                <div className="-mt-12 md:-mt-20">
+                                    <h3 className="text-4xl font-bold text-[var(--text-headings)]">Encontre o Plano Perfeito</h3>
+                                    <p className="mt-4 text-[var(--text-secondary)] max-w-2xl mx-auto">
+                                        Preços flexíveis para equipas de todos os tamanhos. Escolha o plano certo para si e liberte o seu potencial de marketing.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="mt-16 grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+                                {pricingPlans.map((plan, index) => (
+                                    <div key={plan.name} ref={(el) => { animatedElementsRef.current[55 + index] = el; }} className="h-full scroll-animate" style={{ transitionDelay: `${index * 150}ms` }}>
+                                        <PricingCard plan={plan} />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {/* Testimonials Section - Alternate Color Band */}
+                <div ref={(el) => { animatedElementsRef.current[58] = el; }} className="section-band-alternate py-24 scroll-animate">
+                    <TestimonialSlider testimonials={testimonials} />
+                </div>
             </div>
         </>
     );

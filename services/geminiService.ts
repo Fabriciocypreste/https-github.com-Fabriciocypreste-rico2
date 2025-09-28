@@ -146,7 +146,7 @@ const addLogoToImage = async (baseImage: { base64: string; mimeType: string }, l
         },
     });
 
-    for (const part of response.candidates[0].content.parts) {
+    for (const part of response.candidates?.[0]?.content.parts ?? []) {
         if (part.inlineData) {
             const base64ImageBytes: string = part.inlineData.data;
             return `data:image/png;base64,${base64ImageBytes}`;
@@ -214,7 +214,7 @@ export const editImage = async (prompt: string, base64ImageData: string, mimeTyp
         },
     });
     
-    for (const part of response.candidates[0].content.parts) {
+    for (const part of response.candidates?.[0]?.content.parts ?? []) {
         if (part.inlineData) {
             const base64ImageBytes: string = part.inlineData.data;
             return `data:image/png;base64,${base64ImageBytes}`;
@@ -382,7 +382,7 @@ export const generateMusicDescription = async (mood: string, genre: string, inst
 
 export const generateLogoImage = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<string> => {
     const gemini = getAiClient();
-    const basePrompt = `Crie uma logomarca para uma empresa. Nome da empresa: "${formData.companyName}". Ramo: ${formData.industry}. Estilo: ${formData.style}. Cores: ${formData.colors}. Ícone: ${formData.icon}. A logomarca deve ser limpa, moderna e memorável. Fundo branco. Estilo vetorial.`;
+    const basePrompt = `Crie uma logomarca para uma empresa. Nome da empresa: "${formData.companyName}". Ramo: ${formData.industry}. Estilo: ${formData.style}. A cor primária deve ser ${formData.primaryColor}. Ícone: ${formData.icon}. A logomarca deve ser limpa, moderna e memorável. Fundo branco. Estilo vetorial.`;
 
     let finalPrompt = basePrompt;
     if (image) {
@@ -441,7 +441,7 @@ export const generateMockupImage = async (scenePrompt: string, designImage: { ba
         },
     });
 
-    for (const part of response.candidates[0].content.parts) {
+    for (const part of response.candidates?.[0]?.content.parts ?? []) {
         if (part.inlineData) {
             return `data:image/png;base64,${part.inlineData.data}`;
         }
@@ -469,7 +469,7 @@ export const generateVirtualTryOn = async (
         },
     });
 
-    for (const part of response.candidates[0].content.parts) {
+    for (const part of response.candidates?.[0]?.content.parts ?? []) {
         if (part.inlineData) {
             const base64ImageBytes: string = part.inlineData.data;
             return `data:image/png;base64,${base64ImageBytes}`;
@@ -650,4 +650,120 @@ export const generateLayoutSuggestion = async (prompt: string): Promise<DesignEl
         id: `el-${Date.now()}-${Math.random()}`,
         design_id: 'ai-generated'
     }));
+};
+
+export const generateFlyerVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um designer gráfico e copywriter especialista em criar materiais para eventos. Com base no tema fornecido, gere um array JSON com 3 variações distintas para um flyer de festa. Cada variação deve ter sugestões para 'eventName', 'attractions', e um 'style' visual descritivo e criativo. Mantenha os campos 'date' e 'location' inalterados.`;
+    const userPrompt = `Tema da Festa: ${formData.theme}, Data: ${formData.date}, Local: ${formData.location}`;
+
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        eventName: { type: Type.STRING },
+                        attractions: { type: Type.STRING },
+                        style: { type: Type.STRING }
+                    },
+                    required: ["eventName", "attractions", "style"]
+                }
+            }
+        }
+    });
+
+    return safeJsonParse(response.text);
+};
+
+export const generateInvitationVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um designer de convites e copywriter. Baseado no tipo de evento, gere um array JSON com 3 variações de texto e estilo distintas para um convite. Varie os campos 'eventName', 'host', e 'style'. Mantenha os outros campos inalterados.`;
+    const userPrompt = `Tipo de Evento: ${formData.eventType}, Data: ${formData.date}, Hora: ${formData.time}, Local: ${formData.location}`;
+
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        eventName: { type: Type.STRING },
+                        host: { type: Type.STRING },
+                        style: { type: Type.STRING }
+                    },
+                    required: ["eventName", "host", "style"]
+                }
+            }
+        }
+    });
+
+    return safeJsonParse(response.text);
+};
+
+export const generateBannerVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um especialista em marketing e design. Baseado na oferta, gere um array JSON com 3 variações de texto e estilo para uma faixa promocional. Varie os campos 'headline', 'offer', e 'style'. Mantenha o nome da marca.`;
+    const userPrompt = `Marca: ${formData.brandName}, Oferta Original: ${formData.offer}`;
+
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        headline: { type: Type.STRING },
+                        offer: { type: Type.STRING },
+                        style: { type: Type.STRING }
+                    },
+                    required: ["headline", "offer", "style"]
+                }
+            }
+        }
+    });
+
+    return safeJsonParse(response.text);
+};
+
+export const generateSocialPostVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
+    const gemini = getAiClient();
+    const systemInstruction = `Você é um social media manager e designer. Baseado no texto principal, gere um array JSON com 3 variações criativas para uma arte de rede social. Varie o 'mainText', o 'cta', e o 'backgroundPrompt' (que descreve o fundo da imagem). Mantenha o nome da marca.`;
+    const userPrompt = `Marca: ${formData.brandName}, Texto Principal Original: ${formData.mainText}`;
+
+    const response = await gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+            systemInstruction: systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        mainText: { type: Type.STRING },
+                        cta: { type: Type.STRING },
+                        backgroundPrompt: { type: Type.STRING }
+                    },
+                    required: ["mainText", "cta", "backgroundPrompt"]
+                }
+            }
+        }
+    });
+
+    return safeJsonParse(response.text);
 };

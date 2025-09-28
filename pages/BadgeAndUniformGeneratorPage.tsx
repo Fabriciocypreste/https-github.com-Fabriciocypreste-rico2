@@ -32,7 +32,6 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
         } catch (err) {
-            // FIX: Corrected the console.error call and added full error handling.
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {

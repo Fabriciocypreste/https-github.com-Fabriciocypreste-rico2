@@ -7,13 +7,13 @@ interface ToolIconsBarProps {
 }
 
 const ToolIconsBar: React.FC<ToolIconsBarProps> = ({ tools, onNavigate }) => {
-    // Show the first 10 featured tools.
-    const featuredTools = tools.slice(0, 10);
+    // Show the 6 featured tools from the reference image.
+    const featuredTools = tools.slice(2, 8);
     
     return (
-        <div className="hidden sm:block relative bg-white/10 backdrop-blur-lg p-4 rounded-2xl shadow-lg border border-white/20">
+        <div className="relative bg-white/70 dark:bg-black/20 backdrop-blur-lg p-6 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10">
             <div className="w-full overflow-x-auto pb-2 -mb-2 scrollbar-hide">
-                <div className="flex items-start justify-center space-x-4">
+                <div className="flex items-start justify-between sm:justify-center space-x-4">
                     {featuredTools.map((tool) => (
                         <div
                             key={tool.page}
@@ -24,7 +24,7 @@ const ToolIconsBar: React.FC<ToolIconsBarProps> = ({ tools, onNavigate }) => {
                             <div className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white shadow-lg transition-all duration-300 group-hover:scale-105 group-hover:shadow-purple-500/30 ${tool.color || 'bg-purple-500'}`}>
                                 <i className={tool.icon}></i>
                             </div>
-                            <p className="h-10 text-xs font-medium text-slate-300 group-hover:text-white">{tool.shortTitle}</p>
+                            <p className="h-10 text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-black dark:group-hover:text-white flex items-center justify-center">{tool.shortTitle}</p>
                         </div>
                     ))}
                 </div>

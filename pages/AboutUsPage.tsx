@@ -30,7 +30,7 @@ const AboutUsPage: React.FC = () => {
         <div className="space-y-24 md:space-y-32 py-8 sm:py-12">
             {/* Hero Section */}
             <section className="text-center max-w-4xl mx-auto flex flex-col items-center">
-                 <img src="https://assets.website-files.com/647859f4939e99a22f462f79/647859f4939e99a22f462ff2_Rocket.png" alt="Foguete" className="w-24 h-auto animate-float mb-6" />
+                 <img src="https://rmjconcept.com/logotipo.png" alt="Publixy Logo" className="w-48 h-auto mb-6" />
                 <h1 className="text-4xl sm:text-6xl font-extrabold text-white">
                     Nossa Missão é <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">Democratizar o Marketing</span> com Inteligência Artificial
                 </h1>
@@ -51,7 +51,7 @@ const AboutUsPage: React.FC = () => {
                     </p>
                 </div>
                  <div className="relative flex justify-center items-center">
-                     <img src="https://images.unsplash.com/photo-1677756119517-756a188d2d9b?q=80&w=1974&auto=format&fit=crop" alt="Visual abstrato de IA" className="relative w-full max-w-md h-auto rounded-2xl shadow-2xl shadow-purple-500/20 border-2 border-white/10" />
+                     <img src="https://azim.commonsupport.com/Appway/images/resource/illustration-20.png" alt="Ilustração de pessoas colaborando em uma ideia" className="relative w-full max-w-lg h-auto animate-float" />
                 </div>
             </section>
             

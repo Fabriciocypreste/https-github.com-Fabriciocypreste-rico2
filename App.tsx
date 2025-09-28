@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-import { Page } from './types';
+import { Page, Theme } from './types';
 import * as constants from './constants';
-// FIX: Update to import the new Header component from the root directory.
-import Header from './Header';
+// FIX: Update to import the new Header component from the components directory.
+import Header from './components/Header';
 import Footer from './components/Footer';
 import ChatWidget from './components/ChatWidget';
 import GoogleTranslateLoader from './components/GoogleTranslateLoader';
+import BottomNavBar from './components/BottomNavBar';
 
 // Lazy load all pages for code-splitting and performance optimization
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -72,13 +73,9 @@ const StickerLabelGeneratorPage = lazy(() => import('./pages/StickerLabelGenerat
 const StorybookGeneratorPage = lazy(() => import('./pages/StorybookGeneratorPage'));
 const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
 const TShirtDesignGeneratorPage = lazy(() => import('./pages/TShirtDesignGeneratorPage'));
-const UserPage = lazy(() => import('./pages/UserPage'));
+const FanProfilePage = lazy(() => import('./pages/FanProfilePage'));
 const VirtualTryOnPage = lazy(() => import('./pages/VirtualTryOnPage'));
 const MockupGeneratorPage = lazy(() => import('./pages/MockupGeneratorPage'));
-
-
-// FIX: Export the Theme type for use in other components like Header.
-export type Theme = 'light' | 'dark';
 
 const App: React.FC = () => {
     const [theme, setTheme] = useState<Theme>('dark');
@@ -145,6 +142,7 @@ const App: React.FC = () => {
             case Page.CoverPhotoGenerator: return <CoverPhotoGeneratorPage />;
             case Page.AvatarGenerator: return <AvatarGeneratorPage />;
             case Page.MagicTextEditor: return <MagicTextEditorPage />;
+            case Page.ImageGenerator: return <CreativeStudioPage />;
             case Page.VideoGenerator: return <VideoGeneratorPage />;
             case Page.AnimatedGifGenerator: return <AnimatedGifGeneratorPage />;
             case Page.VideoToVideoGenerator: return <VideoToVideoGeneratorPage />;
@@ -191,7 +189,7 @@ const App: React.FC = () => {
             case Page.CreativeStudio: return <CreativeStudioPage />;
             case Page.Editor: return <EditorPage />;
             case Page.MyContent: return <MyContentPage onNavigate={handleNavigate} />;
-            case Page.User: return <UserPage onNavigate={handleNavigate} />;
+            case Page.FanProfile: return <FanProfilePage />;
             case Page.PaidTrafficService: return <PaidTrafficServicePage />;
             case Page.Youtubers: return <ProfessionalsPage type="Youtubers" />;
             case Page.Influencers: return <ProfessionalsPage type="Influencers" />;
@@ -202,7 +200,14 @@ const App: React.FC = () => {
     };
 
     return (
-        <>
+        <div className="relative min-h-screen w-full overflow-x-hidden">
+            {/* Gradient background for dark mode */}
+            <div className="fixed inset-0 -z-10 bg-gradient-to-br from-[#1C163A] via-[#0D0924] to-[#110D2D] hidden dark:block"></div>
+            
+            {/* Animated Blobs for dark mode */}
+            <div className="fixed -top-40 -left-40 w-96 h-96 bg-purple-500/20 rounded-full filter blur-3xl animate-blob -z-10 hidden dark:block"></div>
+            <div className="fixed -bottom-40 -right-40 w-96 h-96 bg-fuchsia-500/20 rounded-full filter blur-3xl animate-blob animation-delay-2000 -z-10 hidden dark:block"></div>
+
             <GoogleTranslateLoader />
             <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />
             <main className={`main-content ${currentPage !== Page.Home ? 'pt-20' : ''}`}>
@@ -212,7 +217,8 @@ const App: React.FC = () => {
             </main>
             <Footer onNavigate={handleNavigate} />
             <ChatWidget />
-        </>
+            <BottomNavBar onNavigate={handleNavigate} currentPage={currentPage} />
+        </div>
     );
 };
 

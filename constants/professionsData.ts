@@ -4,6 +4,7 @@ export const professions: Profession[] = [
     {
         name: "Advogado",
         slug: "advogado",
+        icon: "fa-gavel",
         description: "Profissionais que aplicam a lei para resolver conflitos e defender os interesses de seus clientes em processos judiciais e extrajudiciais.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para pesquisa de jurisprudência, análise de documentos, elaboração de petições e resumos de casos complexos." },
@@ -19,6 +20,7 @@ export const professions: Profession[] = [
     {
         name: "Médico",
         slug: "medico",
+        icon: "fa-stethoscope",
         description: "Profissionais dedicados ao diagnóstico, tratamento e prevenção de doenças, buscando manter e restaurar a saúde humana.",
         tools: [
             { name: "Publixy AI (Saúde)", icon: "fas fa-heartbeat", description: "Assistente de IA especializado em medicina para auxiliar em diagnósticos diferenciais, resumir históricos de pacientes e responder a perguntas médicas complexas." },
@@ -34,6 +36,7 @@ export const professions: Profession[] = [
     {
         name: "Engenheiro",
         slug: "engenheiro",
+        icon: "fa-drafting-compass",
         description: "Profissionais que aplicam conhecimentos científicos e matemáticos para projetar, construir e manter estruturas, máquinas e sistemas.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para brainstorming de soluções de design, otimização de parâmetros de projetos, geração de código para simulações e análise de relatórios técnicos." },
@@ -49,6 +52,7 @@ export const professions: Profession[] = [
     {
         name: "Administrador",
         slug: "administrador",
+        icon: "fa-chart-line",
         description: "Responsáveis pelo planejamento, organização, direção e controle de recursos para atingir os objetivos de uma organização.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar relatórios, analisar dados de desempenho, redigir e-mails, planejar agendas e fazer brainstorming de estratégias." },
@@ -64,6 +68,7 @@ export const professions: Profession[] = [
     {
         name: "Varejista",
         slug: "varejista",
+        icon: "fa-store",
         description: "Comerciantes que vendem produtos diretamente aos consumidores finais, gerenciando estoque, vendas e atendimento ao cliente.",
         tools: [
             { name: "Publixy Creative Studio", icon: "fas fa-store", description: "Para gerar imagens de produtos de alta qualidade para e-commerce, remover fundos e criar cenas de estilo de vida." },
@@ -79,6 +84,7 @@ export const professions: Profession[] = [
     {
         name: "Professor",
         slug: "professor",
+        icon: "fa-chalkboard-teacher",
         description: "Educadores que facilitam a aprendizagem, desenvolvendo planos de aula, ensinando, avaliando e orientando os alunos.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar planos de aula, gerar exemplos, questionários, adaptar materiais para diferentes níveis de aprendizagem e pesquisar tópicos." },
@@ -94,6 +100,7 @@ export const professions: Profession[] = [
     {
         name: "Contador",
         slug: "contador",
+        icon: "fa-calculator",
         description: "Profissionais que registram, analisam e interpretam informações financeiras para empresas e indivíduos.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para analisar balanços, interpretar novas legislações fiscais, redigir relatórios e responder a perguntas sobre contabilidade." },
@@ -109,6 +116,7 @@ export const professions: Profession[] = [
     {
         name: "Arquiteto",
         slug: "arquiteto",
+        icon: "fa-building",
         description: "Profissionais que projetam edifícios e espaços, combinando arte, ciência e funcionalidade para criar ambientes.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para brainstorming de conceitos de design, pesquisa de materiais sustentáveis, descrição de memoriais descritivos e geração de ideias para fachadas." },
@@ -124,6 +132,7 @@ export const professions: Profession[] = [
     {
         name: "Designer Gráfico",
         slug: "designer-grafico",
+        icon: "fa-palette",
         description: "Criadores visuais que comunicam ideias através de imagens, tipografia e layout para mídias impressas e digitais.",
         tools: [
             { name: "Publixy Image AI", icon: "fas fa-image", description: "Para gerar imagens, texturas, ícones e elementos visuais para compor seus designs." },
@@ -139,6 +148,7 @@ export const professions: Profession[] = [
     {
         name: "Programador",
         slug: "programador",
+        icon: "fa-code",
         description: "Desenvolvedores que escrevem, testam e mantêm o código que compõe softwares, aplicativos e websites.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para gerar código, depurar (debug), explicar trechos de código, traduzir código entre linguagens e escrever documentação." },
@@ -154,6 +164,7 @@ export const professions: Profession[] = [
     {
         name: "Jornalista",
         slug: "jornalista",
+        icon: "fa-newspaper",
         description: "Profissionais que pesquisam, escrevem e relatam notícias e eventos para informar o público através de vários meios de comunicação.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para resumir longos relatórios, transcrever entrevistas, verificar fatos, sugerir manchetes e encontrar diferentes ângulos para uma história." },
@@ -169,6 +180,7 @@ export const professions: Profession[] = [
     {
         name: "Marketing Digital",
         slug: "marketing-digital",
+        icon: "fa-bullhorn",
         description: "Estrategistas que usam canais digitais para promover marcas, produtos e serviços, visando atrair e engajar clientes.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para tudo: criar copys para anúncios, posts para redes sociais, roteiros de vídeo, e-mails, estratégias de SEO e planos de conteúdo." },
@@ -184,6 +196,7 @@ export const professions: Profession[] = [
     {
         name: "Recursos Humanos",
         slug: "recursos-humanos",
+        icon: "fa-users",
         description: "Profissionais que gerenciam o capital humano de uma organização, incluindo recrutamento, treinamento e relações com funcionários.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para triagem de currículos, elaboração de descrições de vagas, criação de perguntas para entrevistas e redação de políticas internas." },
@@ -199,6 +212,7 @@ export const professions: Profession[] = [
     {
         name: "Cientista de Dados",
         slug: "cientista-de-dados",
+        icon: "fa-database",
         description: "Especialistas que extraem insights de dados complexos através de análise estatística, machine learning e visualização.",
         tools: [
             { name: "Publixy Analytics", icon: "fas fa-database", description: "Para treinar, avaliar e executar modelos de machine learning diretamente no BigQuery usando SQL." },
@@ -214,6 +228,7 @@ export const professions: Profession[] = [
     {
         name: "Fotógrafo",
         slug: "fotografo",
+        icon: "fa-camera-retro",
         description: "Artistas que capturam imagens com câmeras, utilizando técnica e criatividade para registrar momentos, pessoas e lugares.",
         tools: [
             { name: "Publixy Image AI", icon: "fas fa-image", description: "Para edição avançada de fotos, como remoção de objetos, retoques e alteração de fundo." },
@@ -229,6 +244,7 @@ export const professions: Profession[] = [
     {
         name: "Chef de Cozinha",
         slug: "chef-de-cozinha",
+        icon: "fa-utensils",
         description: "Profissionais que criam, preparam e supervisionam a produção de pratos em cozinhas profissionais.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar novas receitas, planejar menus, sugerir harmonizações de vinhos e adaptar pratos para restrições alimentares." },
@@ -244,6 +260,7 @@ export const professions: Profession[] = [
     {
         name: "Músico",
         slug: "musico",
+        icon: "fa-music",
         description: "Artistas que compõem, executam e gravam música, expressando-se através de instrumentos ou da voz.",
         tools: [
             { name: "Publixy Music AI", icon: "fas fa-music", description: "Para gerar loops, samples e trechos de música a partir de descrições de texto." },
@@ -259,6 +276,7 @@ export const professions: Profession[] = [
     {
         name: "Escritor",
         slug: "escritor",
+        icon: "fa-pen-nib",
         description: "Criadores de conteúdo escrito, como livros, artigos e roteiros, que usam a linguagem para contar histórias e informar.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para superar o bloqueio de escritor, desenvolver personagens, criar outlines de histórias, revisar gramática e estilo, e reescrever trechos." },
@@ -274,6 +292,7 @@ export const professions: Profession[] = [
     {
         name: "Psicólogo",
         slug: "psicologo",
+        icon: "fa-brain",
         description: "Profissionais que estudam a mente e o comportamento humano, auxiliando indivíduos a lidar com questões emocionais e mentais.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para resumir artigos de pesquisa, preparar materiais psicoeducativos para pacientes e auxiliar na redação de anotações de sessão (com dados anonimizados)." },
@@ -289,6 +308,7 @@ export const professions: Profession[] = [
     {
         name: "Atleta",
         slug: "atleta",
+        icon: "fa-running",
         description: "Indivíduos que competem em esportes, dedicando-se ao treinamento físico e mental para alcançar o máximo desempenho.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar planos de treinamento personalizados, desenvolver estratégias de jogo, analisar a performance de adversários e obter dicas de nutrição." },
@@ -304,6 +324,7 @@ export const professions: Profession[] = [
     {
         name: "Cineasta",
         slug: "cineasta",
+        icon: "fa-film",
         description: "Diretores e produtores que criam filmes e conteúdo em vídeo, desde a concepção da ideia até a pós-produção e distribuição.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para desenvolver roteiros, criar storyboards, gerar listas de planos (shot lists) e fazer brainstorming de ideias visuais." },
@@ -319,6 +340,7 @@ export const professions: Profession[] = [
     {
         name: "Biólogo",
         slug: "biologo",
+        icon: "fa-dna",
         description: "Cientistas que estudam os organismos vivos e seus processos, desde o nível molecular até os ecossistemas.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para analisar sequências de DNA, redigir artigos científicos, resumir pesquisas e gerar hipóteses." },
@@ -334,6 +356,7 @@ export const professions: Profession[] = [
     {
         name: "Economista",
         slug: "economista",
+        icon: "fa-chart-bar",
         description: "Especialistas que estudam a produção, distribuição e consumo de bens e serviços, analisando tendências e prevendo cenários.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para analisar relatórios econômicos, prever tendências de mercado, modelar cenários e explicar conceitos complexos." },
@@ -349,6 +372,7 @@ export const professions: Profession[] = [
     {
         name: "Tradutor",
         slug: "tradutor",
+        icon: "fa-language",
         description: "Profissionais que convertem texto ou fala de um idioma para outro, mantendo o significado, tom e contexto originais.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Como principal ferramenta para tradução, revisão, adaptação cultural (localização) e criação de glossários." },
@@ -364,6 +388,7 @@ export const professions: Profession[] = [
     {
         name: "Corretor de Imóveis",
         slug: "corretor-de-imoveis",
+        icon: "fa-home",
         description: "Intermediários na compra, venda e aluguel de propriedades, auxiliando clientes em todo o processo de negociação.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar descrições de imóveis atraentes, redigir e-mails para clientes, criar posts para redes sociais e roteiros para vídeos de tours." },
@@ -379,6 +404,7 @@ export const professions: Profession[] = [
     {
         name: "Político",
         slug: "politico",
+        icon: "fa-landmark",
         description: "Indivíduos envolvidos na governança e na política, representando cidadãos e tomando decisões que afetam a sociedade.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para redigir discursos, analisar sentimentos em redes sociais, resumir projetos de lei e preparar briefings sobre tópicos complexos." },
@@ -394,6 +420,7 @@ export const professions: Profession[] = [
     {
         name: "Agricultor",
         slug: "agricultor",
+        icon: "fa-tractor",
         description: "Produtores que cultivam a terra para produzir alimentos e matérias-primas, gerenciando safras e rebanhos.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-tractor", description: "Para monitorar a saúde das plantações através de imagens de drones, prever a produção e otimizar o uso de água e fertilizantes." },
@@ -409,6 +436,7 @@ export const professions: Profession[] = [
     {
         name: "Consultor",
         slug: "consultor",
+        icon: "fa-user-tie",
         description: "Especialistas que fornecem aconselhamento profissional em uma área específica para ajudar empresas a melhorar seu desempenho.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para realizar análises SWOT, benchmarking de concorrentes, criar frameworks estratégicos e preparar apresentações para clientes." },
@@ -424,6 +452,7 @@ export const professions: Profession[] = [
     {
         name: "Gestor de Tráfego",
         slug: "gestor-de-trafego",
+        icon: "fa-mouse-pointer",
         description: "Profissionais de marketing especializados em criar, gerenciar e otimizar campanhas de anúncios pagos online.",
         tools: [
             { name: "Publixy AI", icon: "fas fa-robot", description: "Para criar variações de copy para anúncios, sugerir segmentações de público e analisar relatórios de performance." },

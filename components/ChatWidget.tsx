@@ -3,11 +3,21 @@ import { getChatResponse } from '../services/geminiService';
 // FIX: Changed import to a relative path.
 import { ChatMessage } from '../types';
 
+const loadingMessages = [
+    'Lixy está a escrever...',
+    'Processando sua solicitação...',
+    'A consultar os meus circuitos...',
+    'Só um momento...',
+    'A preparar uma resposta incrível...'
+];
+
+
 const ChatWidget: React.FC = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [loadingMessage, setLoadingMessage] = useState('');
 
     useEffect(() => {
         setMessages([{ role: 'model', parts: [{ text: 'Olá! Eu sou a Lixy, sua assistente IA da Publixy. Como posso ajudar a impulsionar seu marketing hoje?' }] }]);
@@ -22,6 +32,8 @@ const ChatWidget: React.FC = () => {
         setMessages(newMessages);
         setInput('');
         setIsLoading(true);
+        setLoadingMessage(loadingMessages[Math.floor(Math.random() * loadingMessages.length)]);
+
 
         try {
             const responseText = await getChatResponse(newMessages, input);
@@ -66,7 +78,7 @@ const ChatWidget: React.FC = () => {
                          {isLoading && (
                              <div className="flex justify-start">
                                  <p className="max-w-xs text-sm p-3 rounded-2xl bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-200 rounded-bl-lg">
-                                    <span className="loading-dots">A pensar</span>
+                                    <span className="loading-dots">{loadingMessage}</span>
                                  </p>
                              </div>
                          )}
