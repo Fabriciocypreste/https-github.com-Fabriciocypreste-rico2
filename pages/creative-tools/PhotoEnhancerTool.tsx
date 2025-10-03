@@ -84,36 +84,36 @@ const PhotoEnhancerTool: React.FC = () => {
     return (
         <div className="space-y-12">
             <div className="text-center">
-                <h2 className="text-4xl font-bold text-gray-900">Melhorador de Fotos</h2>
-                <p className="mt-4 text-gray-600">Melhore a qualidade, cor e nitidez das suas fotos.</p>
+                <h2 className="text-4xl font-bold text-[var(--text-headings)]">Melhorador de Fotos</h2>
+                <p className="mt-4 text-[var(--text-secondary)]">Melhore a qualidade, cor e nitidez das suas fotos.</p>
             </div>
             
             <HowToUse steps={tutorialSteps} title="Como Melhorar Fotos" />
 
-            <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
-                 <h3 className="text-2xl font-bold mb-6 text-center text-gray-800">Área de Edição</h3>
+            <div className="bg-[var(--bg-secondary)] p-8 rounded-lg shadow-md border border-[var(--border-primary)]">
+                 <h3 className="text-2xl font-bold mb-6 text-center text-[var(--text-headings)]">Área de Edição</h3>
                 <div className="max-w-4xl mx-auto">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                         <div>
-                            <label htmlFor="enhancer-upload" className="block text-sm font-medium text-gray-700 mb-2">1. Carregue a imagem a melhorar</label>
-                            <input type="file" id="enhancer-upload" accept="image/*" onChange={handleImageUpload} className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200" />
-                            <div className="mt-4 min-h-[256px] bg-gray-100 rounded-lg flex items-center justify-center">
+                            <label htmlFor="enhancer-upload" className="block text-sm font-medium text-[var(--text-primary)] mb-2">1. Carregue a imagem a melhorar</label>
+                            <input type="file" id="enhancer-upload" accept="image/*" onChange={handleImageUpload} className="w-full text-sm text-[var(--text-secondary)] file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200" />
+                            <div className="mt-4 min-h-[256px] bg-[var(--bg-tertiary)] rounded-lg flex items-center justify-center">
                                 {imagePreview ? (
                                     <img src={imagePreview} alt="Pré-visualização" className="max-h-64 rounded-lg" />
                                 ) : (
-                                    <p className="text-gray-500">Pré-visualização da imagem.</p>
+                                    <p className="text-[var(--text-secondary)]">Pré-visualização da imagem.</p>
                                 )}
                             </div>
                         </div>
                         <div className="space-y-4">
                             <div className="text-center">
-                                <p className="text-sm text-gray-600 mb-4">2. Clique no botão para melhorar a foto com IA.</p>
+                                <p className="text-sm text-[var(--text-secondary)] mb-4">2. Clique no botão para melhorar a foto com IA.</p>
                                 <button onClick={handleEnhance} className="w-full btn-primary" disabled={isLoading || !imagePreview}>
                                     {isLoading ? <span className="loading-dots">A Melhorar</span> : 'Melhorar Foto'}
                                 </button>
                             </div>
-                            <div className="mt-4 min-h-[256px] bg-gray-100 rounded-lg flex flex-col items-center justify-center p-2">
-                                {isLoading && <p className="text-gray-500 loading-dots">A melhorar a imagem</p>}
+                            <div className="mt-4 min-h-[256px] bg-[var(--bg-tertiary)] rounded-lg flex flex-col items-center justify-center p-2">
+                                {isLoading && <p className="text-[var(--text-secondary)] loading-dots">A melhorar a imagem</p>}
                                 {error && <p className="text-red-500 text-center">{error}</p>}
                                 {resultUrl && (
                                     <>
@@ -128,7 +128,7 @@ const PhotoEnhancerTool: React.FC = () => {
                                         </div>
                                     </>
                                 )}
-                                {!isLoading && !error && !resultUrl && <p className="text-gray-500">A imagem melhorada aparecerá aqui.</p>}
+                                {!isLoading && !error && !resultUrl && <p className="text-[var(--text-secondary)]">A imagem melhorada aparecerá aqui.</p>}
                             </div>
                         </div>
                     </div>

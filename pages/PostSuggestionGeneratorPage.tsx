@@ -128,8 +128,10 @@ const PostSuggestionGeneratorPage: React.FC = () => {
                 </form>
                 <div id="post-suggestions-container" className="space-y-6">
                     {isLoading && (
-                        <div className="text-center text-gray-500 dark:text-gray-400 pt-16">
-                            <div className="loading-dots text-2xl">A gerar sugestões</div>
+                        <div className="flex flex-col items-center justify-center text-center text-[var(--text-secondary)] min-h-[500px] lg:min-h-full animate-fadeIn">
+                            <div className="spinner mb-4"></div>
+                            <p className="text-lg font-semibold text-[var(--text-headings)]">A gerar sugestões...</p>
+                            <p className="mt-2 text-sm">A IA está a pensar em boas ideias para si.</p>
                         </div>
                     )}
                     {error && (

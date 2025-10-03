@@ -172,7 +172,7 @@ const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
                 >
                     <img src={avatarUrl} alt="User Avatar" className="w-24 h-24 rounded-full border-4 border-purple-500 shadow-md object-cover" />
                     <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <i className="fas fa-camera text-white text-2xl"></i>
+                        <i className="fas fa-camera text-white text-2xl icon-interactive"></i>
                     </div>
                 </div>
                 <div className="text-center sm:text-left">
@@ -196,7 +196,7 @@ const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
                                         : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'
                                 }`}
                             >
-                                <i className={`fas ${tab.icon} w-6 text-center mr-3`}></i>
+                                <i className={`fas ${tab.icon} w-6 text-center mr-3 icon-interactive`}></i>
                                 <span className="font-medium">{tab.label}</span>
                             </button>
                         ))}
@@ -216,7 +216,7 @@ const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
                                         : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100/50 dark:hover:bg-white/5 rounded-t-md'
                                 }`}
                             >
-                                <i className={`fas ${tab.icon} mr-2`}></i>
+                                <i className={`fas ${tab.icon} mr-2 icon-interactive`}></i>
                                 {tab.label}
                             </button>
                         ))}

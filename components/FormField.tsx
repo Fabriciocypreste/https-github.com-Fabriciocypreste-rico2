@@ -1,5 +1,6 @@
 import React from 'react';
 import AIAssistButton from './AIAssistButton';
+import CustomSelect from './CustomSelect';
 
 interface FormFieldProps {
     name: string;
@@ -40,7 +41,23 @@ const FormField: React.FC<FormFieldProps> = ({
 }) => {
     const inputClasses = `w-full form-input p-3 text-base ${onAIAssist ? 'rounded-r-none' : ''} ${error ? 'form-input--invalid' : ''}`;
     const textareaClasses = `w-full form-textarea p-3 text-base ${onAIAssist ? 'rounded-r-none' : ''} ${error ? 'form-textarea--invalid' : ''}`;
-    const selectClasses = `w-full form-select p-3 text-base ${error ? 'form-input--invalid' : ''}`;
+    
+    const handleCustomSelectChange = (newValue: string) => {
+        const syntheticEvent = {
+            target: { name, value: newValue },
+        } as React.ChangeEvent<HTMLSelectElement>;
+        onChange(syntheticEvent);
+    };
+
+    const handleCustomSelectBlur = () => {
+        if (onBlur) {
+            const syntheticEvent = {
+                target: { name, value },
+            } as React.FocusEvent<HTMLSelectElement>;
+            onBlur(syntheticEvent);
+        }
+    };
+
 
     const renderInput = () => {
         switch (type) {
@@ -59,18 +76,14 @@ const FormField: React.FC<FormFieldProps> = ({
                 );
             case 'select':
                 return (
-                    <select
+                    <CustomSelect
                         id={name}
                         name={name}
-                        className={selectClasses}
-                        value={value}
-                        onChange={onChange}
-                        onBlur={onBlur}
-                    >
-                        {options?.map(option => (
-                            <option key={option} value={option}>{option}</option>
-                        ))}
-                    </select>
+                        options={options || []}
+                        value={value as string}
+                        onChange={handleCustomSelectChange}
+                        onBlur={handleCustomSelectBlur}
+                    />
                 );
             case 'number':
                  return (
@@ -105,8 +118,8 @@ const FormField: React.FC<FormFieldProps> = ({
 
     return (
         <div className="space-y-1">
-            <label htmlFor={name} className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                <i className={`fas ${icon} w-6 text-center text-lg mr-2 ${iconColor}`}></i>
+            <label htmlFor={name} className="flex items-center text-sm font-semibold text-[var(--text-secondary)] group">
+                <i className={`fas ${icon} w-6 text-center text-lg mr-2 ${iconColor} icon-interactive`}></i>
                 {label}
             </label>
             <div className={type !== 'select' ? 'flex' : ''}>

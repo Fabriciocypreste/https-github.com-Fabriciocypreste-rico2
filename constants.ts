@@ -1,5 +1,4 @@
-// FIX: Changed import to a relative path.
-import { Testimonial, PricingPlan, Banner, StudioTool, Page, FaqItem } from './types';
+import { Testimonial, PricingPlan, Banner, StudioTool, Page, FaqItem, BriefingData } from './types';
 
 export const testimonials: Testimonial[] = [
     {
@@ -160,7 +159,7 @@ export const studioTools: StudioTool[] = [
     {
         page: Page.SocialPostGenerator,
         icon: 'fas fa-share-square',
-        title: 'Artes para Redes Sociais',
+        title: 'Gerador de Posts para Redes Sociais',
         shortTitle: 'Artes Sociais',
         description: 'Crie artes prontas para postar com a sua marca e conteúdo.',
         category: 'Redes Sociais',
@@ -217,6 +216,37 @@ export const studioTools: StudioTool[] = [
         category: 'Conteúdo de Texto',
         imageUrl: 'https://picsum.photos/seed/magic-text/400/300',
         color: 'bg-gradient-to-br from-purple-500 to-indigo-600'
+    },
+    {
+        page: Page.GoogleSearchAssistant,
+        icon: 'fab fa-google',
+        title: 'Assistente de Pesquisa IA',
+        shortTitle: 'Pesquisa IA',
+        description: 'Obtenha respostas e insights baseados em informações da Pesquisa Google em tempo real.',
+        category: 'Conteúdo de Texto',
+        imageUrl: 'https://picsum.photos/seed/ai-search/400/300',
+        color: 'bg-gradient-to-br from-blue-500 to-green-500'
+    },
+    // Publicações
+    {
+        page: Page.EbookGenerator,
+        icon: 'fas fa-book-open',
+        title: 'Gerador de E-book',
+        shortTitle: 'E-books',
+        description: 'Transforme uma ideia num e-book completo com capa e ilustrações.',
+        category: 'Publicações',
+        imageUrl: 'https://picsum.photos/seed/ebook-gen/400/300',
+        color: 'bg-gradient-to-br from-blue-500 to-sky-500'
+    },
+    {
+        page: Page.BookCoverGenerator,
+        icon: 'fas fa-file-alt',
+        title: 'Capas de Livros',
+        shortTitle: 'Capas Livros',
+        description: 'Crie capas de livros e e-books profissionais com IA.',
+        category: 'Publicações',
+        imageUrl: 'https://picsum.photos/seed/book-cover/400/300',
+        color: 'bg-gradient-to-br from-indigo-400 to-purple-500'
     },
     // Conteúdo Visual
     {
@@ -319,26 +349,96 @@ export const studioTools: StudioTool[] = [
         imageUrl: 'https://picsum.photos/seed/image-translator/400/300',
         color: 'bg-gradient-to-br from-yellow-500 to-amber-600'
     },
-    // Áudio
+    // Studio do Som
     {
-        page: Page.AIVoiceoverGenerator,
+        page: Page.SoundStudio,
         icon: 'fas fa-microphone-alt',
         title: 'Gerador de Locução IA',
         shortTitle: 'Locução IA',
         description: 'Crie narrações com som natural para os seus vídeos e conteúdos.',
-        category: 'Áudio',
+        category: 'Studio do Som',
         imageUrl: 'https://picsum.photos/seed/voiceover/400/300',
         color: 'bg-gradient-to-br from-blue-500 to-indigo-500'
     },
     {
-        page: Page.AIMusicGenerator,
+        page: Page.SoundStudio,
         icon: 'fas fa-music',
         title: 'Gerador de Música IA',
         shortTitle: 'Música IA',
         description: 'Crie trilhas sonoras originais e livres de royalties para os seus projetos.',
-        category: 'Áudio',
+        category: 'Studio do Som',
         imageUrl: 'https://picsum.photos/seed/music-gen/400/300',
         color: 'bg-gradient-to-br from-pink-500 to-purple-500'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-guitar',
+        title: 'Assistente para Músicos',
+        shortTitle: 'Músicos',
+        description: 'Crie harmonias, melodias e ritmos para inspirar suas composições e práticas.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/musician-tool/400/300',
+        color: 'bg-gradient-to-br from-purple-600 to-indigo-700'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-file-audio',
+        title: 'Ferramenta para Compositores',
+        shortTitle: 'Compositores',
+        description: 'Desenvolva arranjos complexos, sugira progressões de acordes e orquestrações.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/composer-tool/400/300',
+        color: 'bg-gradient-to-br from-indigo-500 to-blue-600'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-sliders-h',
+        title: 'Kit do Produtor Musical',
+        shortTitle: 'Produtores',
+        description: 'Gere samples, beats e linhas de base únicas para suas produções musicais.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/producer-tool/400/300',
+        color: 'bg-gradient-to-br from-blue-500 to-sky-600'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-cogs',
+        title: 'Assistente de Engenharia de Áudio',
+        shortTitle: 'Eng. de Áudio',
+        description: 'Analise áudio, masterize faixas e otimize a qualidade sonora com IA.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/audio-engineer-tool/400/300',
+        color: 'bg-gradient-to-br from-sky-500 to-cyan-500'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-headphones',
+        title: 'Laboratório para DJs',
+        shortTitle: 'DJs',
+        description: 'Crie mashups, transições e remixes exclusivos para os seus sets.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/dj-tool/400/300',
+        color: 'bg-gradient-to-br from-cyan-400 to-teal-500'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-pen-fancy',
+        title: 'Ferramenta para Maestros',
+        shortTitle: 'Maestros',
+        description: 'Gere partituras, analise harmonias e adapte arranjos para sua orquestra.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/conductor-tool/400/300',
+        color: 'bg-gradient-to-br from-teal-400 to-emerald-500'
+    },
+    {
+        page: Page.SoundStudio,
+        icon: 'fas fa-volume-up',
+        title: 'Criador de Efeitos Sonoros',
+        shortTitle: 'Sonoplastas',
+        description: 'Gere efeitos sonoros (SFX) únicos para filmes, jogos e vídeos a partir de texto.',
+        category: 'Studio do Som',
+        imageUrl: 'https://picsum.photos/seed/sound-designer-tool/400/300',
+        color: 'bg-gradient-to-br from-emerald-500 to-lime-600'
     },
     // Identidade Visual
     {
@@ -525,16 +625,6 @@ export const studioTools: StudioTool[] = [
         color: 'bg-gradient-to-br from-lime-500 to-green-500'
     },
     {
-        page: Page.BookCoverGenerator,
-        icon: 'fas fa-file-alt',
-        title: 'Capas de Livros',
-        shortTitle: 'Capas Livros',
-        description: 'Crie capas de livros e e-books profissionais com IA.',
-        category: 'Design e Mockups',
-        imageUrl: 'https://picsum.photos/seed/book-cover/400/300',
-        color: 'bg-gradient-to-br from-blue-500 to-sky-500'
-    },
-    {
         page: Page.PresentationSlideGenerator,
         icon: 'fas fa-file-powerpoint',
         title: 'Slides de Apresentação',
@@ -543,17 +633,6 @@ export const studioTools: StudioTool[] = [
         category: 'Design e Mockups',
         imageUrl: 'https://picsum.photos/seed/slides/400/300',
         color: 'bg-gradient-to-br from-rose-500 to-red-500'
-    },
-    // Design de Ambientes
-    {
-        page: Page.InteriorDesigner,
-        icon: 'fas fa-couch',
-        title: 'Designer de Interiores com IA',
-        shortTitle: 'Designer de Interiores',
-        description: 'Reinvente seus espaços. Envie uma foto e escolha um novo estilo.',
-        category: 'Design de Ambientes',
-        imageUrl: 'https://picsum.photos/seed/interior-design/400/300',
-        color: 'bg-gradient-to-br from-orange-400 to-rose-400'
     },
     // Papelaria
     {
@@ -626,6 +705,17 @@ export const studioTools: StudioTool[] = [
         imageUrl: 'https://picsum.photos/seed/pen/400/300',
         color: 'bg-gradient-to-br from-red-500 to-rose-500'
     },
+    // Design de Ambientes
+    {
+        page: Page.InteriorDesigner,
+        icon: 'fas fa-couch',
+        title: 'Designer de Interiores com IA',
+        shortTitle: 'Designer de Interiores',
+        description: 'Reinvente seus espaços. Envie uma foto e escolha um novo estilo.',
+        category: 'Design de Ambientes',
+        imageUrl: 'https://picsum.photos/seed/interior-design/400/300',
+        color: 'bg-gradient-to-br from-orange-400 to-rose-400'
+    },
     // Kids & Família
     {
         page: Page.StorybookGenerator,
@@ -663,9 +753,223 @@ export const studioTools: StudioTool[] = [
         icon: 'fas fa-file-signature',
         title: 'Gerador de Contrato',
         shortTitle: 'Contratos',
-        description: 'Crie contratos de prestação de serviços com a ajuda da IA.',
+        description: 'Crie contratos de prestação de serviços com la ajuda da IA.',
         category: 'Documentos',
         imageUrl: 'https://picsum.photos/seed/contract/400/300',
         color: 'bg-gradient-to-br from-gray-600 to-slate-500'
     },
+];
+
+export const professionals = [
+    { 
+        name: 'Traffy',
+        slug: 'traffy',
+        title: 'Especialista em Tráfego Pago', 
+        imageUrl: 'https://rmjconcept.com/mascotes/1.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/5.png',
+        categories: ['Anúncios'],
+        description: 'Responsável por criar, configurar e otimizar anúncios pagos no Google Ads e Meta Ads (Facebook/Instagram).',
+        contributions: ['Campanhas de anúncios', 'Estratégia de mídia paga', 'Segmentação de público']
+    },
+    { 
+        name: 'Soci',
+        slug: 'soci',
+        title: 'Social Media / Gerente de Redes Sociais', 
+        imageUrl: 'https://rmjconcept.com/mascotes/2.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/6.png',
+        categories: ['Redes Sociais'],
+        description: 'Planeja, cria e gerencia conteúdo para redes sociais.',
+        contributions: ['Agendamento de posts', 'Estratégias de engajamento', 'Interação com o público']
+    },
+    { 
+        name: 'Copya',
+        slug: 'copya',
+        title: 'Copywriter', 
+        imageUrl: 'https://rmjconcept.com/mascotes/3.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/2.png',
+        categories: ['Conteúdo de Texto'],
+        description: 'Especialista em escrita persuasiva, cria textos que convertem.',
+        contributions: ['Textos de anúncios', 'Conteúdo para landing pages', 'Slogans, descrições e postagens']
+    },
+    { 
+        name: 'Pixy',
+        slug: 'pixy',
+        title: 'Designer Gráfico', 
+        imageUrl: 'https://rmjconcept.com/mascotes/4.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/9.png',
+        categories: ['Conteúdo Visual'],
+        description: 'Cria imagens, banners, estampas e materiais visuais para campanhas e identidade visual.',
+        contributions: ['Posts visuais', 'Capas, cartões, etiquetas, etc.', 'Materiais impressos e digitais']
+    },
+    { 
+        name: 'Vidy',
+        slug: 'vidy',
+        title: 'Editor de Vídeo / Criador de Conteúdo Audiovisual', 
+        imageUrl: 'https://rmjconcept.com/mascotes/5.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/1.png',
+        categories: ['Conteúdo Visual', 'Studio do Som'],
+        description: 'Trabalha com edição de vídeos, música, GIFs e locuções.',
+        contributions: ['Vídeos para redes sociais', 'Locuções com IA', 'Edição e remixagem de vídeo']
+    },
+    { 
+        name: 'Beatty',
+        slug: 'beatty',
+        title: 'Especialista em Branding / Identidade Visual', 
+        imageUrl: 'https://rmjconcept.com/mascotes/6.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/3.png',
+        categories: ['Identidade Visual'],
+        description: 'Cuida da marca como um todo, da logo ao tom de voz.',
+        contributions: ['Logotipo', 'Mascotes e avatares', 'Assinaturas visuais consistentes']
+    },
+    { 
+        name: 'Promy',
+        slug: 'promy',
+        title: 'Especialista Corporativo / Design para Impressos e PDV', 
+        imageUrl: 'https://rmjconcept.com/mascotes/7.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/4.png',
+        categories: ['Marketing e Eventos', 'Papelaria'],
+        description: 'Foca em materiais institucionais e promocionais físicos.',
+        contributions: ['Cartões, flyers, cardápios', 'Material para PDV (ponto de venda)', 'Papelaria corporativa']
+    },
+    { 
+        name: 'Arqui',
+        slug: 'arqui',
+        title: 'Designer de Interiores / Experiências Visuais', 
+        imageUrl: 'https://rmjconcept.com/mascotes/8.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/7.png',
+        categories: ['Design de Ambientes', 'Design e Mockups'],
+        description: 'Especialista em design de espaços, mockups, e aplicações visuais.',
+        contributions: ['Design de interiores', 'Apresentações realistas (mockups)', 'Ambientes virtuais']
+    },
+    { 
+        name: 'Kidy',
+        slug: 'kidy',
+        title: 'Criador de Conteúdo Infantil', 
+        imageUrl: 'https://rmjconcept.com/mascotes/9.png', 
+        bannerUrl: 'https://rmjconcept.com/mascotebanner/8.png',
+        categories: ['Kids & Família'],
+        description: 'Cria conteúdo educativo, lúdico e personalizado para crianças.',
+        contributions: ['Livros infantis ilustrados', 'Desenhos para colorir', 'Jogos e brincadeiras']
+    }
+];
+
+export const initialBriefingData: BriefingData = {
+    project_info: {
+        profession: "",
+        project_name: "Tech Solutions",
+        brand_name: "Tech Solutions",
+        slogan: "Inovação e Resultados em Tecnologia.",
+        description: "Uma consultoria de tecnologia fundada em 2010, focada em soluções personalizadas de Cloud Computing, Desenvolvimento, Segurança Cibernética e Análise de Dados para empresas de todos os portes.",
+        story: "Fundada em 2010, a Tech Solutions começou como uma pequena startup focada em otimização de infraestrutura. Hoje, somos líderes de mercado, ajudando empresas a digitalizar e expandir seus negócios com segurança e eficiência.",
+        audience: "Empresas de todos os portes que buscam digitalizar e expandir seus negócios com segurança e eficiência.",
+        tone_of_voice: "Corporativo, moderno, clean, com ênfase na usabilidade e legibilidade."
+    },
+    visual_identity: {
+        logo_url: "",
+        favicon_url: "",
+        brand_images: [],
+        color_palette: ["#0d6efd", "#6c757d", "#198754", "#dc3545", "#f8f9fa", "#212529"],
+        typography: "Inter",
+        style: "Design clean, corporativo, moderno, com ênfase na usabilidade e legibilidade, utilizando as classes e componentes padrão do Bootstrap 5 (implementado com Tailwind CSS).",
+        reference_sites: [],
+        illustration_style: "Ícones corporativos, imagens de escritório e tecnologia.",
+        referenceImage: null
+    },
+    site_objectives: {
+        main_goal: "Geração de Leads e Contato com Especialistas",
+        primary_actions: ["Fale com um Especialista", "Agende uma Consultoria Gratuita", "Solicite um Orçamento"],
+        integrations: ["WhatsApp flutuante para o número 5511998765432", "Links para redes sociais (Instagram, Facebook) no rodapé"]
+    },
+    site_structure: {
+        sections: [
+            "Seção Hero com slogan 'Inovação e Resultados em Tecnologia', um CTA 'Fale com um Especialista Agora!' e uma imagem de destaque (600x400).",
+            "Seção de Diferenciais com 3 cards: 'Suporte 24/7 Dedicado', 'Soluções Personalizadas', 'Melhor Custo-Benefício do Mercado'.",
+            "Seção 'Sobre Nós' contendo a história da empresa, missão ('Oferecer soluções tecnológicas de ponta que impulsionem o crescimento e a inovação de nossos clientes.') e visão ('Ser reconhecida como a principal consultoria de tecnologia da América Latina até 2025.'). Incluir uma imagem da equipe ou escritório (800x600).",
+            "Seção de Métricas de Sucesso com 3 barras de progresso: Satisfação do Cliente (98%), Projetos Entregues no Prazo (95%), Crescimento Anual (15%). Incluir um CTA 'Agende uma Consultoria Gratuita'.",
+            "Seção de Serviços com 4 cards, cada um com uma imagem: Cloud Computing, Desenvolvimento de Aplicativos, Segurança Cibernética e Análise de Dados. Incluir um CTA 'Solicite um Orçamento'.",
+            "Seção de Depoimentos com 3 testemunhos: 'A Tech Solutions transformou nossa infraestrutura. Suporte rápido e eficaz!', 'Soluções realmente personalizadas. Recomendo a todos os meus colegas.', 'Conseguimos um custo-benefício que não encontramos em lugar nenhum.'",
+            "Seção de Contato com informações (Endereço: Rua Digital, 404, Centro, São Paulo - SP; Telefone: (11) 5555-4444; Email: contato@techsolutions.com.br) e um formulário de contato completo com os campos: Nome, Email, Telefone, Assunto (dropdown com Suporte/Vendas/Geral) e Mensagem. Incluir ícones nos campos.",
+            "Rodapé com um formulário simples de inscrição para Newsletter (apenas campo de email) e links para redes sociais: Instagram (https://instagram.com/techsolutions) e Facebook (https://facebook.com/techsolutions)."
+        ]
+    },
+    content_and_copy: {
+        generate_texts_with_ai: true,
+        seo_keywords: ["consultoria de tecnologia", "cloud computing", "segurança cibernética", "análise de dados", "tech solutions"],
+        primary_language: "pt-BR",
+        cta_examples: ["Fale com um Especialista", "Agende uma Consultoria", "Solicite um Orçamento"]
+    },
+    functionalities: {
+        forms: true,
+        blog: false,
+        chatbot: true,
+        responsive: true,
+        seo_optimized: true,
+        user_login: false,
+        custom_features: []
+    },
+    contact_and_socials: {
+        phone: "(11) 5555-4444",
+        email: "contato@techsolutions.com.br",
+        address: "Rua Digital, 404, Centro, São Paulo - SP",
+        whatsapp: "5511998765432",
+        instagram: "https://instagram.com/techsolutions",
+        facebook: "https://facebook.com/techsolutions",
+        linkedin: "",
+        twitter: "",
+        tiktok: ""
+    },
+    notes: {
+        dont_include: "Evitar um tom muito informal ou jargões excessivamente técnicos.",
+        extra_instructions: "O design deve ser limpo e profissional, inspirando confiança. Usar a cor primária (#0d6efd) para CTAs e elementos de destaque."
+    }
+};
+
+export const predefinedColorPalettes = [
+  {
+    name: 'Luxo Clássico (Preto e Dourado)',
+    colors: ['#000000', '#D4AF37', '#2C2C2C', '#F8F8F8', '#F7E7CE'],
+  },
+  {
+    name: 'Natural Sofisticado (Verde e Dourado)',
+    colors: ['#2E8B57', '#C9B037', '#556B2F', '#FAF3E0', '#F5F5F5'],
+  },
+  {
+    name: 'Elegância Noturna (Azul Marinho e Dourado)',
+    colors: ['#0B1D51', '#FFD700', '#4A5568', '#EDE6DA', '#FFFFFF'],
+  },
+  {
+    name: 'Romântico Chic (Rosa Chá e Dourado)',
+    colors: ['#F8D7DA', '#E6BE8A', '#FFD1DC', '#FFF5E1', '#D4AF37'],
+  },
+  {
+    name: 'Clássico Intenso (Vinho e Dourado)',
+    colors: ['#581845', '#B6862C', '#964F4C', '#FDF0E0', '#D9D9D9'],
+  },
+  {
+    name: 'Moderno Sofisticado (Tons de Azul e Dourado)',
+    colors: ['#004E64', '#5D737E', '#C0D6DF', '#C28840', '#F9F9F9'],
+  }
+];
+
+export const googleFonts = [
+    { name: 'Roboto', family: 'Roboto, sans-serif' },
+    { name: 'Open Sans', family: '"Open Sans", sans-serif' },
+    { name: 'Lato', family: 'Lato, sans-serif' },
+    { name: 'Montserrat', family: 'Montserrat, sans-serif' },
+    { name: 'Poppins', family: 'Poppins, sans-serif' },
+    { name: 'Source Sans Pro', family: '"Source Sans Pro", sans-serif' },
+    { name: 'Nunito', family: 'Nunito, sans-serif' },
+    { name: 'Raleway', family: 'Raleway, sans-serif' },
+    { name: 'Merriweather', family: 'Merriweather, serif' },
+    { name: 'Playfair Display', family: '"Playfair Display", serif' },
+    { name: 'Oswald', family: 'Oswald, sans-serif' },
+    { name: 'Roboto Condensed', family: '"Roboto Condensed", sans-serif' },
+    { name: 'Roboto Slab', family: '"Roboto Slab", serif' },
+    { name: 'Ubuntu', family: 'Ubuntu, sans-serif' },
+    { name: 'Lobster', family: 'Lobster, cursive' },
+    { name: 'Pacifico', family: 'Pacifico, cursive' },
+    { name: 'Caveat', family: 'Caveat, cursive' },
+    { name: 'Zilla Slab', family: '"Zilla Slab", serif' },
+    { name: 'Bebas Neue', family: '"Bebas Neue", cursive' },
+    { name: 'Inter', family: 'Inter, sans-serif' },
 ];

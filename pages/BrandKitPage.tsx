@@ -6,7 +6,7 @@ interface BrandKitPageProps {
     // No user prop needed anymore
 }
 
-const BRAND_KIT_USER_ID = 'local_user'; // Using a static ID for demo purposes without auth
+const BRAND_KIT_USER_ID = 'e27b8e8f-eb89-4b95-9b09-35b8a6a3b2ab'; // Using a static ID for demo purposes without auth
 
 const BrandKitPage: React.FC<BrandKitPageProps> = () => {
     const [brandKit, setBrandKit] = useState<BrandKit>({
@@ -23,42 +23,55 @@ const BrandKitPage: React.FC<BrandKitPageProps> = () => {
     useEffect(() => {
         const loadBrandKit = async () => {
             setIsLoading(true);
-            try {
-                const { data, error } = await supabase
-                    .from('brand_kits')
-                    .select('*')
-                    .eq('id', BRAND_KIT_USER_ID)
-                    .single();
+            if (supabase) {
+                try {
+                    const { data, error } = await supabase
+                        .from('brand_kits')
+                        .select('*')
+                        .eq('user_id', BRAND_KIT_USER_ID)
+                        .single();
 
-                if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found, which is fine on first load.
-                    throw error;
+                    if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found, which is fine.
+                        console.error("Failed to load brand kit from Supabase:", error);
+                        setError(`Não foi possível carregar o Kit de Marca: ${error.message}`);
+                    } else if (data) {
+                        setBrandKit(data.kit_data);
+                    }
+                } catch (err) {
+                    console.error("Unexpected error in loadBrandKit:", err);
+                    setError("Ocorreu um erro inesperado ao carregar o Kit de Marca.");
+                } finally {
+                    setIsLoading(false);
                 }
-                
-                if (data) {
-                    setBrandKit(data);
-                }
-            } catch (err) {
-                console.error("Failed to load brand kit from Supabase:", err);
-                setError("Não foi possível carregar o Kit de Marca do banco de dados.");
-            } finally {
-                setIsLoading(false);
+            } else {
+                 setIsLoading(false);
             }
         };
         loadBrandKit();
     }, []);
 
     const handleSave = async () => {
-        try {
-            const { error } = await supabase
-                .from('brand_kits')
-                .upsert({ id: BRAND_KIT_USER_ID, ...brandKit });
+        // Always save to local storage first for immediate feedback and offline use
+        localStorage.setItem('publixy-brand-kit', JSON.stringify(brandKit));
 
-            if (error) throw error;
-            
-            alert('Kit de Marca guardado com sucesso!');
-        } catch (err) {
-            console.error("Failed to save brand kit to Supabase:", err);
-            alert(`Erro ao guardar o Kit de Marca.`);
+        if (supabase) {
+            try {
+                const { error } = await supabase
+                    .from('brand_kits')
+                    .upsert({ user_id: BRAND_KIT_USER_ID, kit_data: brandKit, updated_at: new Date() });
+
+                if (error) {
+                    console.error("Failed to save brand kit to Supabase:", error);
+                    alert(`Erro ao sincronizar com o banco de dados: ${error.message}. As alterações foram guardadas localmente.`);
+                } else {
+                    alert('Kit de Marca guardado e sincronizado com sucesso!');
+                }
+            } catch (err) {
+                console.error("Unexpected error in handleSave for brand kit:", err);
+                alert(`Ocorreu um erro inesperado ao sincronizar. As alterações foram guardadas localmente.`);
+            }
+        } else {
+            alert('Kit de Marca guardado localmente!');
         }
     };
     

@@ -31,7 +31,7 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ onNavigate, currentPage }) 
                         className={`bottom-nav-item ${isActive ? 'active' : ''}`}
                         aria-current={isActive ? 'page' : undefined}
                     >
-                        <i className={`${item.icon} text-xl`}></i>
+                        <i className={`${item.icon} text-xl icon-interactive`}></i>
                         <span className="text-xs mt-1">{item.label}</span>
                     </button>
                 );

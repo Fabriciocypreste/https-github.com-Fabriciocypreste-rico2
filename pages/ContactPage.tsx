@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 
 const ContactInfoCard: React.FC<{ icon: string; title: string; text: string }> = ({ icon, title, text }) => (
-    <div className="flex items-start space-x-4">
+    <div className="flex items-start space-x-4 group">
         <div className="flex-shrink-0 bg-purple-100 dark:bg-purple-900/50 p-4 rounded-full">
-            <i className={`fas ${icon} text-xl text-purple-600 dark:text-purple-400`}></i>
+            <i className={`fas ${icon} text-xl text-purple-600 dark:text-purple-400 icon-interactive`}></i>
         </div>
         <div>
             <h3 className="text-lg font-semibold text-[var(--text-headings)]">{title}</h3>

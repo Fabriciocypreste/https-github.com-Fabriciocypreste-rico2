@@ -4,6 +4,9 @@ import HowToUse from '../../components/HowToUse';
 import { Type } from '@google/genai';
 import CameraCaptureModal from '../../components/CameraCaptureModal';
 
+// FIX: Define a specific type for aspect ratio to match the service function signature.
+type AspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3:4';
+
 const ImageGeneratorTool: React.FC = () => {
     const [promptParts, setPromptParts] = useState({
         subject: 'Uma mulher bonita e profissional',
@@ -13,7 +16,8 @@ const ImageGeneratorTool: React.FC = () => {
         lighting: 'Luz suave de estúdio',
         details: 'Vestindo um fato azul, com um portátil'
     });
-    const [aspectRatio, setAspectRatio] = useState('1:1');
+    // FIX: Strongly type the useState hook for aspectRatio.
+    const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1');
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -243,7 +247,8 @@ const ImageGeneratorTool: React.FC = () => {
                            <i className="fas fa-crop-alt w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
                            Proporção
                         </label>
-                        <select id="aspectRatio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className="w-full form-select p-3 text-base">
+                        {/* FIX: Cast the event target value to the specific AspectRatio type. */}
+                        <select id="aspectRatio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)} className="w-full form-select p-3 text-base">
                             <option value="1:1">Quadrado (1:1)</option>
                             <option value="16:9">Paisagem (16:9)</option>
                             <option value="9:16">Story (9:16)</option>

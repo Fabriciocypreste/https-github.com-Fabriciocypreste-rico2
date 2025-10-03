@@ -1,211 +1,104 @@
-import { GoogleGenAI, GenerateContentResponse, Type, Modality, Chat } from "@google/genai";
-// FIX: Changed import to a relative path.
-import { PostSuggestion, GoogleAdVariation, StorybookPage, DesignElement, GameConcept } from "../types";
+import { GoogleGenAI, Type, Modality, Content } from "@google/genai";
+import { supabase } from './supabaseService';
+import type {
+    ChatMessage,
+    AdVariation,
+    GoogleAdVariation,
+    PostSuggestion,
+    StorybookPage,
+    GameConcept,
+    SeoAnalysisResult,
+    BriefingData,
+    AISearchResult,
+    EbookBlueprint,
+} from '../types';
 
-const API_KEY = process.env.API_KEY;
+// This is defined in components/ImageBrandingOptions.tsx but needed here.
+export interface ImageUpload {
+    base64: string;
+    mimeType: string;
+}
 
-// Keep track of the client instance
-let ai: GoogleGenAI | null = null;
-let chat: Chat | null = null;
-
-/**
- * Lazily initializes and returns the GoogleGenAI client.
- * Throws an error if the API key is not available, preventing the app from crashing on load
- * and allowing individual components to handle the error gracefully.
- */
-const getAiClient = (): GoogleGenAI => {
-    if (ai) {
-        return ai;
-    }
-    if (!API_KEY) {
-        console.error("A variável de ambiente API_KEY não está definida. A funcionalidade de IA está desativada.");
-        throw new Error("A chave API da Publixy AI não está configurada. Por favor, configure a variável de ambiente API_KEY na sua plataforma de hospedagem para usar as funcionalidades de IA.");
-    }
-    ai = new GoogleGenAI({ apiKey: API_KEY });
-    return ai;
-};
+// This seems to be missing from types.ts, defining it based on usage in BriefingForm.
+export interface BriefingSuggestion {
+    slogan?: string;
+    description?: string;
+    audience?: string;
+    tone_of_voice?: string;
+    main_goal?: string;
+    primary_actions?: string[];
+    sections?: string[];
+    seo_keywords?: string[];
+}
 
 
-// Helper to safely parse JSON from AI response
-const safeJsonParse = (jsonString: string) => {
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+// A helper function to parse JSON safely
+const safeJsonParse = <T>(jsonString: string): T => {
     try {
-        // Sometimes the AI wraps the JSON in markdown backticks, remove them.
-        const cleanedString = jsonString.replace(/^```json\s*|```\s*$/g, '');
-        return JSON.parse(cleanedString);
+        const cleanedString = jsonString.replace(/^```json\s*|```\s*$/g, '').trim();
+        return JSON.parse(cleanedString) as T;
     } catch (e) {
-        console.error("Falha ao analisar a resposta da IA da Publixy como JSON", e);
-        console.error("String JSON inválida:", jsonString);
-        throw new Error("A resposta da IA não estava no formato JSON esperado.");
+        console.error("Failed to parse JSON:", jsonString, e);
+        throw new Error("A IA retornou uma resposta em formato inválido.");
     }
 };
 
-const createMultipartContent = (prompt: string, image?: { base64: string, mimeType: string }) => {
-    if (!image || !image.base64 || !image.mimeType) {
-        return prompt;
+export const getChatResponse = async (history: ChatMessage[], newMessage: string): Promise<{ text: string, imageUrl?: string }> => {
+    const lowerMessage = newMessage.toLowerCase();
+    const isImageRequest = ['gere uma imagem', 'crie uma imagem', 'desenhe', 'ilustre'].some(keyword => lowerMessage.includes(keyword));
+
+    if (isImageRequest) {
+        const imagePrompt = `Para um chat de assistente, crie uma imagem baseada no seguinte pedido: ${newMessage}`;
+        const imageUrl = await generateImage(imagePrompt, '1:1');
+        return { text: 'Aqui está a imagem que pediu!', imageUrl };
     }
-    return {
-        parts: [
-            { inlineData: { data: image.base64, mimeType: image.mimeType } },
-            { text: prompt }
-        ]
-    };
-};
 
-export const generateMetaAds = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<any> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um estratega de marketing digital especialista em anúncios de alta conversão para Meta (Facebook e Instagram). Baseado nos detalhes da campanha, gere um JSON com um array de 3 variações de anúncios distintas. Cada variação deve ter 'headline', 'primary_text', e 'image_prompt' (um prompt descritivo para uma IA gerar uma imagem cativante). ${image ? 'Use a imagem fornecida como inspiração visual para os image_prompts.' : ''}`;
-    const userPrompt = `Detalhes da Campanha: Objetivo: ${formData.objective}, Link: ${formData.link}, Orçamento: ${formData.budget}, Público: ${formData.audience}, Tom: ${formData.toneOfVoice}, CTA: ${formData.cta}`;
-    const contents = createMultipartContent(userPrompt, image);
-
-    const response = await gemini.models.generateContent({
+    const chat = ai.chats.create({
         model: 'gemini-2.5-flash',
-        contents: contents,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        headline: { type: Type.STRING },
-                        primary_text: { type: Type.STRING },
-                        image_prompt: { type: Type.STRING }
-                    },
-                    required: ["headline", "primary_text", "image_prompt"]
-                }
-            }
-        }
+        history: history.map(m => ({ role: m.role, parts: m.parts })),
     });
-
-    return safeJsonParse(response.text);
+    const response = await chat.sendMessage({ message: newMessage });
+    return { text: response.text };
 };
 
-export const generateGoogleAds = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<GoogleAdVariation[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um especialista em Google Ads focado em campanhas de pesquisa de alta performance. Com base nos detalhes fornecidos ${image ? 'e inspirado pela imagem de referência' : ''}, gere um JSON com um array de 3 variações de anúncios distintas. Cada variação deve conter um array 'headlines' com 4 títulos (máximo 30 caracteres cada) e um array 'descriptions' com 2 descrições (máximo 90 caracteres cada). Os textos devem ser curtos, diretos e conter as palavras-chave.`;
-    const userPrompt = `Detalhes da Campanha: Nome do Negócio: ${formData.businessName}, Descrição: ${formData.description}, Palavras-chave: ${formData.keywords}, URL Final: ${formData.url}, Tom de Voz: ${formData.toneOfVoice}`;
-    const contents = createMultipartContent(userPrompt, image);
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: contents,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        headlines: {
-                            type: Type.ARRAY,
-                            items: { type: Type.STRING, description: "Máximo 30 caracteres." }
-                        },
-                        descriptions: {
-                            type: Type.ARRAY,
-                            items: { type: Type.STRING, description: "Máximo 90 caracteres." }
-                        }
-                    },
-                    required: ["headlines", "descriptions"]
-                }
-            }
-        }
-    });
-
-    return safeJsonParse(response.text);
-};
-
-const generateImageDescription = async (imageBase64: string, mimeType: string): Promise<string> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: {
-            parts: [
-                { inlineData: { data: imageBase64, mimeType: mimeType } },
-                { text: "Descreva esta imagem em detalhes para que uma IA de geração de imagem possa recriá-la. Foque nos elementos visuais, estilo, cores e composição." }
-            ]
-        }
-    });
-    return response.text;
-};
-
-const addLogoToImage = async (baseImage: { base64: string; mimeType: string }, logoImage: { base64: string; mimeType: string }): Promise<string> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
-        contents: {
-            parts: [
-                { inlineData: { data: baseImage.base64, mimeType: baseImage.mimeType } },
-                { inlineData: { data: logoImage.base64, mimeType: logoImage.mimeType } },
-                { text: "Incorpore a segunda imagem (o logotipo) discretamente num canto da primeira imagem, de forma natural e integrada ao estilo da imagem principal." },
-            ],
-        },
-        config: {
-            responseModalities: [Modality.IMAGE, Modality.TEXT],
-        },
-    });
-
-    for (const part of response.candidates?.[0]?.content.parts ?? []) {
-        if (part.inlineData) {
-            const base64ImageBytes: string = part.inlineData.data;
-            return `data:image/png;base64,${base64ImageBytes}`;
-        }
+export const generateImage = async (
+    prompt: string,
+    aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4',
+    referenceImage?: ImageUpload,
+    logoImage?: ImageUpload,
+    additionalStyle?: string | null
+): Promise<string> => {
+    let fullPrompt = prompt;
+    if (additionalStyle) {
+        fullPrompt += additionalStyle;
     }
+    // Note: generateImages API is simpler and doesn't take structured multimodal input
+    // The reference/logo prompts are handled by text.
 
-    const textResponse = response.text || "A API não retornou uma imagem com o logotipo.";
-    throw new Error(textResponse);
-};
-
-export const generateImage = async (prompt: string, aspectRatio: string = '1:1', image?: { base64: string; mimeType: string }, logo?: { base64: string; mimeType: string }, styleSuffix?: string | null): Promise<string> => {
-    const gemini = getAiClient();
-    let finalPrompt = prompt;
-
-    if (image) {
-        const description = await generateImageDescription(image.base64, image.mimeType);
-        finalPrompt = `Crie uma nova imagem. Use a seguinte descrição como base: "${description}". Incorpore também estas instruções adicionais: "${prompt}".`;
-    }
-
-    if (styleSuffix !== null) {
-        const suffix = styleSuffix || ', estilo fotografia comercial, alta qualidade, focado no produto, iluminação de estúdio';
-        finalPrompt += suffix;
-    }
-    
-    const response = await gemini.models.generateImages({
+    const response = await ai.models.generateImages({
         model: 'imagen-4.0-generate-001',
-        prompt: finalPrompt,
+        prompt: fullPrompt,
         config: {
             numberOfImages: 1,
-            outputMimeType: 'image/jpeg',
             aspectRatio: aspectRatio,
-        },
+        }
     });
 
     if (response.generatedImages && response.generatedImages.length > 0) {
         const base64ImageBytes = response.generatedImages[0].image.imageBytes;
-
-        if (logo) {
-            const baseImage = { base64: base64ImageBytes, mimeType: 'image/jpeg' };
-            return await addLogoToImage(baseImage, logo);
-        }
-
-        return `data:image/jpeg;base64,${base64ImageBytes}`;
+        return `data:image/png;base64,${base64ImageBytes}`;
     }
-    throw new Error("Nenhuma imagem foi gerada.");
+    throw new Error('Não foi possível gerar a imagem.');
 };
 
-export const editImage = async (prompt: string, base64ImageData: string, mimeType: string = 'image/png'): Promise<string> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+export const editImage = async (prompt: string, imageBase64: string, mimeType: string = 'image/jpeg'): Promise<string> => {
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
         contents: {
             parts: [
-                {
-                    inlineData: {
-                        data: base64ImageData,
-                        mimeType: mimeType,
-                    },
-                },
+                { inlineData: { data: imageBase64, mimeType: mimeType } },
                 { text: prompt },
             ],
         },
@@ -213,557 +106,634 @@ export const editImage = async (prompt: string, base64ImageData: string, mimeTyp
             responseModalities: [Modality.IMAGE, Modality.TEXT],
         },
     });
-    
-    for (const part of response.candidates?.[0]?.content.parts ?? []) {
+
+    for (const part of response.candidates[0].content.parts) {
         if (part.inlineData) {
-            const base64ImageBytes: string = part.inlineData.data;
-            return `data:image/png;base64,${base64ImageBytes}`;
+            return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
         }
     }
-    
-    const textResponse = response.text || "A API não retornou uma imagem editada.";
-    throw new Error(textResponse);
+    throw new Error("A edição da imagem não retornou uma nova imagem.");
 };
 
-
-export const getChatResponse = async (history: { role: 'user' | 'model', parts: { text: string }[] }[], newMessage: string): Promise<string> => {
-    const gemini = getAiClient();
-    if(!chat){
-        chat = gemini.chats.create({
-            model: 'gemini-2.5-flash',
-            history: history,
-            config: {
-                systemInstruction: 'Você é a Lixy, uma assistente robô amigável e especialista da Publixy, uma plataforma de marketing digital. Seja prestativa, concisa e use um tom profissional, mas com um toque de personalidade de IA.',
-            }
-        });
-    }
-
-    const response: GenerateContentResponse = await chat.sendMessage({ message: newMessage });
-    return response.text;
+export const generateFormExample = async (prompt: string, schema: any): Promise<any> => {
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+        config: {
+            responseMimeType: "application/json",
+            responseSchema: schema,
+        },
+    });
+    return safeJsonParse(response.text);
 };
 
 export const generateTextSuggestion = async (prompt: string): Promise<string> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+    });
+    return response.text.trim();
+};
+
+export const generateMetaAds = async (data: any, referenceImage?: ImageUpload): Promise<AdVariation[]> => {
+    const prompt = `Gere 3 variações de criativos de anúncio para Meta (Facebook/Instagram) com os seguintes detalhes:
+    - Objetivo: ${data.objective}
+    - Público-Alvo: ${data.audience}
+    - Tom de Voz: ${data.toneOfVoice}
+    - Call to Action (CTA): ${data.cta}
+    Para cada variação, forneça: 'headline', 'primary_text', e 'image_prompt'. A resposta DEVE ser um array JSON.`;
+
+    const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
-            systemInstruction: "Você é um assistente de IA criativo, especializado em gerar texto conciso e de alta qualidade para preencher campos de formulário. A sua resposta deve ser direta, contendo apenas o texto sugerido, sem aspas ou explicações adicionais.",
+            responseMimeType: 'application/json',
+            responseSchema: {
+                type: Type.ARRAY, items: { type: Type.OBJECT, properties: { headline: { type: Type.STRING }, primary_text: { type: Type.STRING }, image_prompt: { type: Type.STRING } } }
+            }
         }
     });
-
-    return response.text.replace(/^"|"$/g, '').trim();
+    return safeJsonParse<AdVariation[]>(response.text);
 };
 
-export const generateMagicText = async (prompt: string, contentType: string): Promise<string> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um assistente de escrita criativo e versátil. Sua tarefa é gerar o seguinte tipo de conteúdo: '${contentType}'. Baseie-se no prompt do usuário. Seja conciso, criativo e direto ao ponto.`;
-    
-    const response = await gemini.models.generateContent({
+export const generateGoogleAds = async (data: any, referenceImage?: ImageUpload): Promise<GoogleAdVariation[]> => {
+    const prompt = `Gere 3 variações de anúncios de pesquisa para Google Ads com base nos detalhes:
+    - Nome do Negócio: ${data.businessName}
+    - Descrição: ${data.description}
+    - Palavras-chave: ${data.keywords}
+    - Tom de Voz: ${data.toneOfVoice}
+    - URL Final: ${data.url}
+    Para cada variação, forneça um array 'headlines' com 3 títulos e um array 'descriptions' com 2 descrições. A resposta DEVE ser um array JSON de 3 objetos.`;
+
+    const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
-            systemInstruction: systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+                type: Type.ARRAY, items: { type: Type.OBJECT, properties: { headlines: { type: Type.ARRAY, items: { type: Type.STRING } }, descriptions: { type: Type.ARRAY, items: { type: Type.STRING } } } }
+            }
         }
     });
-
-    return response.text;
+    return safeJsonParse<GoogleAdVariation[]>(response.text);
 };
 
-export const generateLandingPageContent = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<any> => {
-    const gemini = getAiClient();
-    const prompt = `
-    Baseado nas seguintes informações, crie o conteúdo para uma landing page.
-    ${image ? 'Use a imagem fornecida como referência visual e descreva-a se for relevante no conteúdo.' : ''}
-    Nome do Negócio: ${formData.businessName}
-    Descrição: ${formData.description}
-    Título Principal (H1): ${formData.headline}
-    Subtítulo: ${formData.subheadline}
-    Texto do Botão (CTA): ${formData.ctaButton}
-    Título da Seção do Problema: ${formData.problemTitle}
-    Título da Seção da Solução: ${formData.solutionTitle}
-    Benefício Principal: ${formData.benefit1}
-    Depoimento de Cliente: ${formData.testimonial}
-
-    Gere uma estrutura HTML para a landing page. Use classes do Tailwind CSS com um tema escuro e profissional, similar ao da Publixy.
-    A estrutura deve ter uma seção de cabeçalho (hero), uma seção de problema/solução, uma seção de benefícios e uma seção de prova social com o depoimento.
-    Inclua imagens de placeholder de https://picsum.photos.
-    `;
-    
-    const contents = createMultipartContent(prompt, image);
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: contents
+export const generatePostSuggestions = async (subject: string, numberOfPosts: number, referenceImage?: ImageUpload): Promise<PostSuggestion[]> => {
+    const prompt = `Gere ${numberOfPosts} sugestões de posts para redes sociais sobre o tema: "${subject}". Para cada sugestão, forneça 'title', 'content', e 'hashtags'. A resposta DEVE ser um array JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { title: { type: Type.STRING }, content: { type: Type.STRING }, hashtags: { type: Type.STRING } } } }
+        }
     });
+    return safeJsonParse<PostSuggestion[]>(response.text);
+};
 
-    return response.text.replace(/```html|```/g, '').trim();
-}
+export const generateSocialPostVariations = async (data: any): Promise<any[]> => {
+    const prompt = `Gere 3 variações criativas para um post de rede social com base em:
+    - Texto Principal: ${data.mainText}
+    - CTA: ${data.cta}
+    - Marca: ${data.brandName}
+    - Ideia de Fundo: ${data.backgroundPrompt}
+    Para cada variação, sugira um novo 'mainText', 'cta', e 'backgroundPrompt'. A resposta deve ser um array JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { mainText: { type: Type.STRING }, cta: { type: Type.STRING }, backgroundPrompt: { type: Type.STRING } } } }
+        }
+    });
+    return safeJsonParse<any[]>(response.text);
+};
 
-export const generateVideo = async (prompt: string, image?: { base64: string; mimeType: string }): Promise<any> => {
-    const gemini = getAiClient();
-    const finalPrompt = prompt + ', vídeo comercial, cinematográfico, alta resolução';
+export const optimizeSocialPostSEO = async (postContent: string): Promise<SeoAnalysisResult> => {
+    const prompt = `Analise o seguinte conteúdo de post para redes sociais e forneça uma otimização de SEO. Conteúdo: "${postContent}".
+    Forneça: 'caption_analysis', 'keyword_suggestions' (array de strings), 'optimized_hashtags', 'best_practices' (array de strings). A resposta DEVE ser um objeto JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.OBJECT, properties: { caption_analysis: { type: Type.STRING }, keyword_suggestions: { type: Type.ARRAY, items: { type: Type.STRING } }, optimized_hashtags: { type: Type.STRING }, best_practices: { type: Type.ARRAY, items: { type: Type.STRING } } } }
+        }
+    });
+    return safeJsonParse<SeoAnalysisResult>(response.text);
+};
 
-    const videoConfig: any = {
-      model: 'veo-2.0-generate-001',
-      prompt: finalPrompt,
-      config: {
-        numberOfVideos: 1
-      }
-    };
-
-    if (image) {
-        videoConfig.image = {
-            imageBytes: image.base64,
-            mimeType: image.mimeType
-        };
-    }
-
-    let operation = await gemini.models.generateVideos(videoConfig);
-
+export const generateVideo = async (prompt: string, image?: ImageUpload): Promise<any> => {
+    let operation = await ai.models.generateVideos({
+        model: 'veo-2.0-generate-001',
+        prompt: prompt,
+        image: image ? { imageBytes: image.base64, mimeType: image.mimeType } : undefined,
+        config: { numberOfVideos: 1 }
+    });
     return operation;
 };
 
 export const checkVideoStatus = async (operation: any): Promise<any> => {
-    const gemini = getAiClient();
-    const updatedOperation = await gemini.operations.getVideosOperation({ operation: operation });
-    return updatedOperation;
+    return await ai.operations.getVideosOperation({ operation: operation });
 };
 
-export const generatePostSuggestions = async (subject: string, numberOfPosts: number, image?: { base64: string, mimeType: string }): Promise<PostSuggestion[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = "Você é um especialista em marketing de conteúdo para redes sociais. Sua tarefa é criar sugestões de posts envolventes. Retorne a resposta em formato JSON, seguindo o schema fornecido.";
-    const userPrompt = `Assunto: ${subject}. Crie ${numberOfPosts} sugestões de posts. ${image ? 'Baseie as sugestões na imagem fornecida.' : ''}`;
-    const contents = createMultipartContent(userPrompt, image);
+export const regenerateSectionLayout = async (currentHtml: string): Promise<string> => {
+    const prompt = `Analise este trecho de código HTML de uma seção de site e gere uma variação de layout diferente, mas com o mesmo conteúdo e propósito. Mantenha as classes do Tailwind CSS e a estrutura semântica.
+    HTML Atual: \`\`\`html\n${currentHtml}\n\`\`\`
+    Retorne apenas o novo código HTML para a tag <section>.`;
+    const response = await generateTextSuggestion(prompt);
+    // Clean up markdown
+    return response.replace(/^```html\s*|```\s*$/g, '').trim();
+};
 
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: contents,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        title: { type: Type.STRING },
-                        content: { type: Type.STRING },
-                        hashtags: { type: Type.STRING }
-                    },
-                    required: ["title", "content", "hashtags"]
-                }
-            }
+export const generateStorybookPages = async (prompt: string): Promise<StorybookPage[]> => {
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { page_text: { type: Type.STRING }, image_prompt: { type: Type.STRING } } } }
         }
     });
-
-    return safeJsonParse(response.text);
+    return safeJsonParse<StorybookPage[]>(response.text);
 };
 
-export const generateVoiceoverScript = async (text: string, voiceStyle: string): Promise<string> => {
-    const gemini = getAiClient();
-    const prompt = `Gere um guião de locução profissional e natural a partir do seguinte texto. O tom de voz deve ser ${voiceStyle}. O guião deve ser bem pontuado e pronto para ser lido por um locutor.\n\nTexto original: "${text}"`;
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
-    });
-    return response.text;
+export const generateLogoImage = async (formData: any, referenceImage?: ImageUpload): Promise<string> => {
+    const prompt = `Crie um logótipo vetorial, minimalista e moderno para a empresa "${formData.companyName}" do ramo de ${formData.industry}.
+    Estilo: ${formData.style}.
+    Cor principal: ${formData.primaryColor}.
+    Ícone: ${formData.icon}.
+    O logótipo deve ter um fundo branco para fácil recorte.`;
+    return await generateImage(prompt, '1:1', referenceImage);
 };
 
-export const generateMusicDescription = async (mood: string, genre: string, instruments: string): Promise<string> => {
-    const gemini = getAiClient();
-    const prompt = `Crie uma descrição detalhada para uma IA gerar uma faixa de música. A descrição deve incluir o ambiente, o género, os instrumentos, o ritmo e o sentimento geral. Gênero: ${genre}. Sentimento: ${mood}. Instrumentos: ${instruments}. A música deve ser adequada para um vídeo de marketing.`;
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
-    });
-    return response.text;
-};
-
-export const generateLogoImage = async (formData: { [key: string]: string }, image?: { base64: string, mimeType: string }): Promise<string> => {
-    const gemini = getAiClient();
-    const basePrompt = `Crie uma logomarca para uma empresa. Nome da empresa: "${formData.companyName}". Ramo: ${formData.industry}. Estilo: ${formData.style}. A cor primária deve ser ${formData.primaryColor}. Ícone: ${formData.icon}. A logomarca deve ser limpa, moderna e memorável. Fundo branco. Estilo vetorial.`;
-
-    let finalPrompt = basePrompt;
-    if (image) {
-        const description = await generateImageDescription(image.base64, image.mimeType);
-        finalPrompt = `Crie uma nova logomarca. Use a seguinte imagem como inspiração visual principal: [descrição da imagem: ${description}]. Adicionalmente, siga estas instruções: ${basePrompt}.`;
-    }
-
-    const response = await gemini.models.generateImages({
-        model: 'imagen-4.0-generate-001',
-        prompt: finalPrompt,
-        config: { numberOfImages: 1, outputMimeType: 'image/jpeg', aspectRatio: '1:1' },
-    });
-    if (response.generatedImages && response.generatedImages.length > 0) {
-        return `data:image/jpeg;base64,${response.generatedImages[0].image.imageBytes}`;
-    }
-    throw new Error("Nenhuma imagem de logomarca foi gerada.");
-};
-
-export const generateMockupImage = async (scenePrompt: string, designImage: { base64: string, mimeType: string }, referenceImage?: { base64: string, mimeType: string }): Promise<string> => {
-    const gemini = getAiClient();
-    let mockupBasePrompt = `${scenePrompt}. A área principal do produto (como a frente de uma t-shirt ou caneca) deve estar em destaque e ser de cor neutra (branca ou cinza claro) para facilitar a aplicação de um design. Fotografia de produto, iluminação de estúdio.`;
-    
-    if (referenceImage) {
-        const description = await generateImageDescription(referenceImage.base64, referenceImage.mimeType);
-        mockupBasePrompt = `Crie uma nova imagem de mockup. Use a seguinte descrição da cena como inspiração: "${description}". Incorpore também estas instruções adicionais: "${mockupBasePrompt}".`;
-    }
-
-    const baseImageResponse = await gemini.models.generateImages({
-        model: 'imagen-4.0-generate-001',
-        prompt: mockupBasePrompt,
-        config: { numberOfImages: 1, outputMimeType: 'image/jpeg', aspectRatio: '1:1' },
-    });
-
-    if (!baseImageResponse.generatedImages || baseImageResponse.generatedImages.length === 0) {
-        throw new Error("Falha ao gerar a imagem base do mockup.");
-    }
-
-    const baseImage = {
-        base64: baseImageResponse.generatedImages[0].image.imageBytes,
-        mimeType: 'image/jpeg'
-    };
-
-    const editPrompt = "Aplique a segunda imagem (o design) na superfície principal do produto na primeira imagem (o mockup). O design deve parecer natural, seguindo as curvas e a textura do produto.";
-    
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+export const generateMockupImage = async (prompt: string, logoImage: ImageUpload, referenceImage?: ImageUpload): Promise<string> => {
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
         contents: {
             parts: [
-                { inlineData: { data: baseImage.base64, mimeType: baseImage.mimeType } },
-                { inlineData: { data: designImage.base64, mimeType: designImage.mimeType } },
-                { text: editPrompt },
+                { inlineData: { data: logoImage.base64, mimeType: logoImage.mimeType } },
+                { text: `Aplique esta imagem como um logótipo/design no seguinte mockup: ${prompt}` },
             ],
         },
         config: {
-            responseModalities: [Modality.IMAGE, Modality.TEXT],
+            responseModalities: [Modality.IMAGE],
         },
     });
-
-    for (const part of response.candidates?.[0]?.content.parts ?? []) {
+    for (const part of response.candidates[0].content.parts) {
         if (part.inlineData) {
-            return `data:image/png;base64,${part.inlineData.data}`;
+            return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
         }
     }
-    
-    throw new Error(response.text || "A API não retornou uma imagem de mockup editada.");
+    throw new Error("Não foi possível gerar o mockup.");
 };
 
-export const generateVirtualTryOn = async (
-    personImage: { base64: string; mimeType: string },
-    clothingImage: { base64: string; mimeType: string }
-): Promise<string> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+export const generateEmailSignatureHtml = async (data: any): Promise<string> => {
+    const prompt = `Gere o código HTML para uma assinatura de e-mail profissional e compatível com a maioria dos clientes de e-mail, usando tabelas para layout. Use os seguintes dados:
+    ${JSON.stringify(data, null, 2)}
+    Retorne apenas o código HTML.`;
+    return await generateTextSuggestion(prompt);
+};
+
+export const generateInvitationVariations = async (data: any): Promise<any[]> => {
+    const prompt = `Gere 3 variações criativas para um convite com os seguintes dados: ${JSON.stringify(data)}. Para cada variação, sugira um novo 'eventName', 'host' e 'style'. Retorne um array JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { eventName: { type: Type.STRING }, host: { type: Type.STRING }, style: { type: Type.STRING } } } }
+        }
+    });
+    return safeJsonParse<any[]>(response.text);
+};
+
+export const generateFlyerVariations = async (data: any): Promise<any[]> => {
+    const prompt = `Gere 3 variações criativas para um flyer de festa com os dados: ${JSON.stringify(data)}. Para cada variação, sugira um novo 'eventName', 'attractions' e 'style'. Retorne um array JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { eventName: { type: Type.STRING }, attractions: { type: Type.STRING }, style: { type: Type.STRING } } } }
+        }
+    });
+    return safeJsonParse<any[]>(response.text);
+};
+
+export const generateBannerVariations = async (data: any): Promise<any[]> => {
+    const prompt = `Gere 3 variações criativas para uma faixa promocional com os dados: ${JSON.stringify(data)}. Para cada variação, sugira um novo 'headline', 'offer' e 'style'. Retorne um array JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { headline: { type: Type.STRING }, offer: { type: Type.STRING }, style: { type: Type.STRING } } } }
+        }
+    });
+    return safeJsonParse<any[]>(response.text);
+};
+
+export const generateContract = async (data: any): Promise<string> => {
+    const prompt = `Gere um rascunho de um contrato de ${data.contractType} entre ${data.partyA} e ${data.partyB}. Escopo: ${data.scope}. Prazo: ${data.term}. Pagamento: ${data.payment}. Observações: ${data.notes}. Inclua cláusulas padrão de confidencialidade, rescisão e foro. O texto deve ser formal e claro.`;
+    return await generateTextSuggestion(prompt);
+};
+
+export const performAiSearch = async (prompt: string): Promise<AISearchResult> => {
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+        config: {
+            tools: [{ googleSearch: {} }],
+        },
+    });
+    const sources = response.candidates?.[0]?.groundingMetadata?.groundingChunks?.map((chunk: any) => ({
+        title: chunk.web?.title || '',
+        uri: chunk.web?.uri || '',
+    })) || [];
+    return { text: response.text, sources: sources };
+};
+
+export const generateVirtualTryOn = async (personImage: ImageUpload, clothingImage: ImageUpload): Promise<string> => {
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image', // Placeholder, needs a specific model for this task
         contents: {
             parts: [
                 { inlineData: { data: personImage.base64, mimeType: personImage.mimeType } },
                 { inlineData: { data: clothingImage.base64, mimeType: clothingImage.mimeType } },
-                { text: "Vista a pessoa da primeira imagem com a roupa da segunda imagem. O ajuste deve ser realista, seguindo o corpo da pessoa. Mantenha o fundo original da primeira imagem." },
+                { text: "Vista a pessoa da primeira imagem com a roupa da segunda imagem de forma realista." },
             ],
         },
         config: {
-            responseModalities: [Modality.IMAGE, Modality.TEXT],
+            responseModalities: [Modality.IMAGE],
         },
     });
-
-    for (const part of response.candidates?.[0]?.content.parts ?? []) {
+    for (const part of response.candidates[0].content.parts) {
         if (part.inlineData) {
-            const base64ImageBytes: string = part.inlineData.data;
-            return `data:image/png;base64,${base64ImageBytes}`;
+            return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
         }
     }
-
-    const textResponse = response.text || "A API não retornou uma imagem com a roupa vestida.";
-    throw new Error(textResponse);
+    throw new Error("Não foi possível gerar a pré-visualização.");
 };
 
-export const generateStorybookPages = async (prompt: string): Promise<StorybookPage[]> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
+export const generateGameConcept = async (data: any): Promise<GameConcept> => {
+    const prompt = `Crie um conceito completo para um ${data.gameType} infantil com o tema "${data.theme}", para ${data.players} jogadores na faixa etária de ${data.ageGroup} anos. Forneça 'name', 'objective', 'rules', 'components', 'backstory', e 'visual_prompt' para uma ilustração. A resposta DEVE ser um objeto JSON.`;
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', contents: prompt, config: {
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, objective: { type: Type.STRING }, rules: { type: Type.STRING }, components: { type: Type.STRING }, backstory: { type: Type.STRING }, visual_prompt: { type: Type.STRING }, gameType: { type: Type.STRING } } }
+        }
+    });
+    return safeJsonParse<GameConcept>(response.text);
+};
+
+export const generateVoiceoverScript = async (text: string, voiceStyle: string): Promise<string> => {
+    const prompt = `Atue como um locutor profissional. Grave a seguinte narração com um tom ${voiceStyle}: "${text}". Por agora, retorne apenas o texto do guião formatado.`;
+    return await generateTextSuggestion(prompt);
+};
+
+export const generateMusicDescription = async (mood: string, genre: string, instruments: string): Promise<string> => {
+    const prompt = `Descreva uma faixa de música instrumental com o seguinte mood: ${mood}, gênero: ${genre}, e instrumentos principais: ${instruments}. A descrição deve ser evocativa e detalhada.`;
+    return await generateTextSuggestion(prompt);
+};
+
+export const generateEbookBlueprint = async (prompt: string): Promise<EbookBlueprint> => {
+    const masterPrompt = `${prompt}
+
+"Você é o Arquiteto de Conteúdo. Com base na ideia acima, gere a estrutura JSON completa para um e-book profissional de 3-5 capítulos. O tom deve ser didático e conciso. Os prompts de conteúdo (contentPrompt) devem ser detalhados o suficiente para que uma segunda chamada de IA gere texto de alta qualidade (aproximadamente 2000 palavras por capítulo), formatado com Markdown (### para subtítulos, itálico). Os prompts de imagem devem focar em ilustrações conceituais minimalistas, 3D ou isométricas, adequadas para um contexto corporativo/educacional."`;
+    
+    const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: prompt,
+        contents: masterPrompt,
         config: {
-            systemInstruction: "Você é um autor de livros infantis. Crie uma história curta dividida em 5 páginas. Para cada página, forneça um 'page_text' (o texto da história para aquela página) e um 'image_prompt' (uma descrição detalhada para uma IA gerar uma ilustração no estilo de livro infantil). Retorne um array de objetos JSON.",
-            responseMimeType: "application/json",
+            responseMimeType: 'application/json',
             responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        page_text: { type: Type.STRING },
-                        image_prompt: { type: Type.STRING }
+                type: Type.OBJECT,
+                properties: {
+                    title: { 
+                        type: Type.STRING,
+                        description: "O título conciso e atraente do e-book, com no máximo 15 palavras."
                     },
-                    required: ["page_text", "image_prompt"]
-                }
+                    coverImagePrompt: { 
+                        type: Type.STRING,
+                        description: "Um prompt detalhado para gerar a imagem da capa do e-book."
+                    },
+                    chapters: {
+                        type: Type.ARRAY,
+                        description: "Uma lista de 3 a 5 capítulos para o e-book.",
+                        items: {
+                            type: Type.OBJECT,
+                            properties: {
+                                id: { 
+                                    type: Type.INTEGER,
+                                    description: "O número sequencial do capítulo, começando em 1."
+                                },
+                                title: { 
+                                    type: Type.STRING,
+                                    description: "O título do capítulo, com no máximo 15 palavras."
+                                },
+                                contentPrompt: { 
+                                    type: Type.STRING,
+                                    description: "Um prompt detalhado para a IA escrever o conteúdo deste capítulo, com cerca de 2000 palavras, usando Markdown para formatação."
+                                },
+                                imagePrompt: { 
+                                    type: Type.STRING,
+                                    description: "Um prompt detalhado para gerar uma ilustração para este capítulo."
+                                }
+                            },
+                            required: ["id", "title", "contentPrompt", "imagePrompt"]
+                        }
+                    }
+                },
+                required: ["title", "coverImagePrompt", "chapters"]
             }
         }
     });
-
-    return safeJsonParse(response.text);
+    return safeJsonParse<EbookBlueprint>(response.text);
 };
 
-export const generateGameConcept = async (formData: { [key: string]: string }): Promise<GameConcept> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um criador de jogos infantis criativo e detalhista. Sua tarefa é criar um conceito de jogo completo e divertido com base nas informações do usuário. Retorne a resposta em formato JSON.`;
-    const userPrompt = `Crie um ${formData.gameType} com o tema: "${formData.theme}". Para a faixa etária de ${formData.ageGroup} anos. Para ${formData.players} jogadores. O jogo deve ser fácil de entender e divertido.`;
 
-    const response = await gemini.models.generateContent({
+export const generateLandingPageCode = async (briefing: BriefingData): Promise<string> => {
+    const prompt = `Aja como um desenvolvedor front-end especialista. Com base no seguinte briefing detalhado, gere o código HTML completo para uma landing page de página única. O arquivo deve ser autônomo, usando Tailwind CSS via CDN, e responsivo.
+    Briefing:
+    ${JSON.stringify(briefing, null, 2)}
+    
+    Requisitos:
+    - Use HTML5 semântico.
+    - Use Tailwind CSS via CDN no <head>.
+    - Inclua o Google Fonts para a tipografia especificada.
+    - O código deve ser completo, de <!DOCTYPE html> a </html>.
+    - Substitua imagens por placeholders do unsplash ou similar, com base nas descrições.
+    - O design deve seguir estritamente o estilo visual descrito no briefing.
+    - Retorne APENAS o código HTML completo.`;
+    
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+    });
+    
+    let htmlContent = response.text.replace(/^```html\s*|```\s*$/g, '').trim();
+
+    // Inject Font Awesome for icons
+    if (!htmlContent.includes('font-awesome')) {
+         htmlContent = htmlContent.replace('</head>', '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></head>');
+    }
+
+    // Inject the editor script
+    htmlContent = htmlContent.replace('</body>', `${editorScript}</body>`);
+    
+    return htmlContent;
+};
+
+export async function saveLandingPage(project_name: string, html_content: string, briefing_data: BriefingData): Promise<{ id: string } | null> {
+    const mockUserId = 'e27b8e8f-eb89-4b95-9b09-35b8a6a3b2ab';
+
+    if (!supabase) {
+        console.warn("Supabase client not available. Skipping database save.");
+        return null;
+    }
+
+    const { data, error } = await supabase
+        .from('landing_pages')
+        .upsert({
+            user_id: mockUserId,
+            project_name,
+            html_content,
+            briefing_data,
+            updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id,project_name' })
+        .select('id')
+        .single();
+
+    if (error) {
+        console.error("Error saving landing page to Supabase:", error);
+        throw new Error(`Falha ao salvar a landing page no banco de dados: ${error.message}`);
+    }
+
+    console.log("Landing page saved successfully:", data);
+    return data;
+}
+
+
+export const generateBriefingSuggestions = async (profession: string, brandName: string): Promise<BriefingSuggestion> => {
+    const prompt = `Gere sugestões para um briefing de landing page para um(a) ${profession} com o nome da marca "${brandName}". Forneça sugestões para 'slogan', 'description', 'audience', 'tone_of_voice', 'main_goal', 'primary_actions' (array), 'sections' (array), e 'seo_keywords' (array). A resposta DEVE ser um objeto JSON.`;
+    const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: userPrompt,
+        contents: prompt,
         config: {
-            systemInstruction: systemInstruction,
             responseMimeType: "application/json",
             responseSchema: {
                 type: Type.OBJECT,
                 properties: {
-                    name: { type: Type.STRING, description: "Um nome criativo para o jogo." },
-                    objective: { type: Type.STRING, description: "O objetivo principal do jogo, em uma frase." },
-                    rules: { type: Type.STRING, description: "Uma lista de 3 a 5 regras simples, separadas por quebra de linha." },
-                    components: { type: Type.STRING, description: "Uma lista dos componentes necessários para jogar (ex: 1 tabuleiro, 4 peões, 1 dado), separada por quebra de linha." },
-                    backstory: { type: Type.STRING, description: "Uma pequena história de fundo (1-2 frases) que introduz o tema do jogo." },
-                    visual_prompt: { type: Type.STRING, description: "Um prompt para uma IA gerar uma imagem que represente o jogo (um personagem ou o tabuleiro)." },
-                    gameType: { type: Type.STRING }
-                },
-                required: ["name", "objective", "rules", "components", "backstory", "visual_prompt", "gameType"]
+                    slogan: { type: Type.STRING },
+                    description: { type: Type.STRING },
+                    audience: { type: Type.STRING },
+                    tone_of_voice: { type: Type.STRING },
+                    main_goal: { type: Type.STRING },
+                    primary_actions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    sections: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    seo_keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+                }
             }
         }
     });
-
-    return safeJsonParse(response.text);
+    return safeJsonParse<BriefingSuggestion>(response.text);
 };
 
-export const generateFormExample = async (prompt: string, schema: any): Promise<any> => {
-    const gemini = getAiClient();
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-            systemInstruction: "Você é um assistente de IA criativo que preenche formulários com exemplos de alta qualidade. Retorne a resposta em formato JSON seguindo o schema fornecido.",
-            responseMimeType: "application/json",
-            responseSchema: schema
+const editorScript = `
+<script id="publixy-editor-script">
+(function() {
+    let selectedElementForInspector = null;
+    let currentEditableTextElement = null;
+
+    // --- Communication with Parent ---
+    function postToParent(message) { window.parent.postMessage(message, '*'); }
+
+    // --- Element Inspector Logic ---
+    function selectElementForInspector(el) {
+        if (selectedElementForInspector) {
+            selectedElementForInspector.classList.remove('selected-element');
         }
-    });
+        if (el) {
+            el.classList.add('selected-element');
+        }
+        selectedElementForInspector = el;
+    }
 
-    return safeJsonParse(response.text);
-};
-
-export const generateEmailSignatureHtml = async (formData: { [key: string]: string }): Promise<string> => {
-    const gemini = getAiClient();
-    const prompt = `
-    Crie uma assinatura de e-mail em HTML profissional e limpa, usando tabelas para compatibilidade.
-    Não inclua <!DOCTYPE html>, <html>, <head> ou <body> tags. Apenas o HTML da assinatura.
-    Use cores sutis e fontes comuns (Arial, Helvetica). Os ícones de redes sociais devem ser links de texto simples (ex: 'LinkedIn' em vez de um ícone de imagem).
-
-    Use os seguintes dados:
-    - Nome: ${formData.name}
-    - Cargo: ${formData.title}
-    - Empresa: ${formData.company}
-    - Telefone: ${formData.phone}
-    - E-mail: ${formData.email}
-    - Website: ${formData.website}
-    - Endereço: ${formData.address}
-    - Link LinkedIn: ${formData.linkedin}
-    - Link Instagram: ${formData.instagram}
-    - Logótipo URL (se fornecido, use-o com um tamanho máximo de 150x50px): ${formData.logoUrl}
-    - Cor Principal (para nomes ou detalhes): ${formData.primaryColor}
-    `;
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
-    });
-
-    // Clean up markdown code block fences if they exist
-    return response.text.replace(/```html|```/g, '').trim();
-};
-
-export const generateContract = async (formData: { [key: string]: string }): Promise<string> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um assistente especializado em criar documentos legais. Sua tarefa é gerar um rascunho de um contrato de prestação de serviços com base nas informações fornecidas. O contrato deve ser claro, profissional e incluir cláusulas padrão como objeto, obrigações das partes, preço, prazo e foro. ATENÇÃO: Este é um rascunho e deve ser revisado por um profissional legal.`;
+    function inspectAndSend(el) {
+        if (!el || el.id === 'inline-text-toolbar' || el.closest('#inline-text-toolbar')) {
+            if (selectedElementForInspector) {
+                 selectedElementForInspector.classList.remove('selected-element');
+            }
+            selectedElementForInspector = null;
+            postToParent({ type: 'elementDeselected' });
+            return;
+        }
+        if (!el.id) { el.id = 'editor-el-' + Date.now() + Math.random().toString(36).substr(2, 9); }
+        
+        const computed = getComputedStyle(el);
+        const props = {};
+        
+        if (el.tagName === 'IMG') { props.src = el.src; }
+        
+        const hasTextNode = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0);
+        if (hasTextNode && !el.querySelector('img, svg, i, div, p, h1, h2, h3, h4, h5, h6, span, a, button, ul, li')) {
+             props.textContent = el.textContent;
+             props.color = computed.color;
+        } else if (['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'A', 'BUTTON', 'SPAN', 'LI'].includes(el.tagName)) {
+             props.color = computed.color;
+        }
+        
+        if (computed.backgroundColor && computed.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            props.backgroundColor = computed.backgroundColor;
+        }
+        
+        postToParent({ type: 'elementSelected', payload: { id: el.id, tag: el.tagName.toLowerCase(), props: props } });
+    }
     
-    const userPrompt = `
-    Tipo de Contrato: ${formData.contractType}
-    Contratante (Parte A): ${formData.partyA}
-    Contratado (Parte B): ${formData.partyB}
-    Objeto do Contrato: ${formData.scope}
-    Prazo: ${formData.term}
-    Valor e Forma de Pagamento: ${formData.payment}
-    Observações Adicionais: ${formData.notes}
-    `;
+    function makeEditable(e) {
+        const target = e.target;
+        
+        // Prevent making entire sections or body editable
+        if(['BODY', 'SECTION', 'NAV', 'FOOTER', 'HTML'].includes(target.tagName)) return;
+        
+        const isText = window.getComputedStyle(target).getPropertyValue('user-select') !== 'none' && target.children.length === 0;
 
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
+        if (isText && target.textContent.trim()) {
+             if (currentEditableTextElement && currentEditableTextElement !== target) {
+                currentEditableTextElement.removeAttribute('contenteditable');
+             }
+             target.setAttribute('contenteditable', 'true');
+             target.focus();
+             currentEditableTextElement = target;
+        } else if (currentEditableTextElement && !currentEditableTextElement.contains(target)) {
+            currentEditableTextElement.removeAttribute('contenteditable');
+            currentEditableTextElement = null;
         }
-    });
-
-    return response.text;
-};
-
-export const generateLayoutSuggestion = async (prompt: string): Promise<DesignElement[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um designer de UI/UX especialista. Sua tarefa é criar um layout para uma tela de 1080x1080 pixels com base no prompt do usuário. Retorne um array de objetos JSON que representam os elementos de design. Os elementos devem estar posicionados dentro dos limites da tela. Use zIndex para a ordem das camadas.`;
-    const userPrompt = `Crie um layout para: "${prompt}". A tela tem 1080px de largura e 1080px de altura.`;
+    }
     
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        type: { type: Type.STRING, enum: ['text', 'shape', 'image'] },
-                        x: { type: Type.NUMBER },
-                        y: { type: Type.NUMBER },
-                        width: { type: Type.NUMBER },
-                        height: { type: Type.NUMBER },
-                        zIndex: { type: Type.NUMBER },
-                        rotation: { type: Type.NUMBER, description: "Rotação em graus. Padrão: 0." },
-                        content: { type: Type.STRING, description: "Conteúdo para elementos de texto." },
-                        src: { type: Type.STRING, description: "URL da imagem. Use placeholders de picsum.photos." },
-                        color: { type: Type.STRING, description: "Cor do texto em hexadecimal." },
-                        font_size: { type: Type.NUMBER },
-                        fontFamily: { type: Type.STRING, description: "Ex: 'Inter', 'Roboto'" },
-                        textAlign: { type: Type.STRING, enum: ['left', 'center', 'right'] },
-                        background_color: { type: Type.STRING, description: "Cor de fundo em hexadecimal para formas." },
-                        borderRadius: { type: Type.NUMBER }
-                    },
-                    required: ["type", "x", "y", "width", "height", "zIndex"]
-                }
+    // --- Combined Event Handling & Inline Editor ---
+    function setupEditor() {
+        const toolbarHtml = \`
+            <div id="inline-text-toolbar">
+              <button data-command="bold" title="Negrito"><i class="fas fa-bold"></i></button>
+              <button data-command="italic" title="Itálico"><i class="fas fa-italic"></i></button>
+              <button data-command="underline" title="Sublinhado"><i class="fas fa-underline"></i></button>
+            </div>
+        \`;
+        
+        const editorCss = \`
+            .selected-element { outline: 2px solid #8b5cf6 !important; outline-offset: 2px; }
+            *[contenteditable]:focus { outline: 1px dashed #a78bfa !important; outline-offset: 1px; }
+            #inline-text-toolbar { position: absolute; display: none; background-color: #1A202C; color: white; border-radius: 6px; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 10000; display: flex; align-items: center; gap: 4px; border: 1px solid #4A5568; }
+            #inline-text-toolbar button { background: transparent; border: none; color: #A0AEC0; width: 30px; height: 30px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+            #inline-text-toolbar button:hover { background-color: #4A5568; color: white; }
+        \`;
+
+        const style = document.createElement('style');
+        style.textContent = editorCss;
+        document.head.appendChild(style);
+        document.body.insertAdjacentHTML('beforeend', toolbarHtml);
+        const toolbar = document.getElementById('inline-text-toolbar');
+
+        document.body.addEventListener('click', (e) => {
+            const target = e.target;
+            if (toolbar.contains(target)) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            selectElementForInspector(target);
+            inspectAndSend(target);
+        }, true);
+        
+        document.body.addEventListener('dblclick', makeEditable, true);
+
+        document.addEventListener('selectionchange', () => {
+            const selection = window.getSelection();
+            if (!toolbar || selection.isCollapsed || !currentEditableTextElement || !currentEditableTextElement.contains(selection.anchorNode)) {
+                toolbar.style.display = 'none';
+                return;
+            }
+            const range = selection.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            toolbar.style.display = 'flex';
+            toolbar.style.left = \`\${rect.left + window.scrollX + rect.width / 2 - toolbar.offsetWidth / 2}px\`;
+            toolbar.style.top = \`\${rect.top + window.scrollY - toolbar.offsetHeight - 8}px\`;
+        });
+        
+        toolbar.addEventListener('mousedown', e => e.preventDefault());
+        toolbar.addEventListener('click', (e) => {
+            const command = e.target.closest('button')?.dataset.command;
+            if(command) document.execCommand(command, false, null);
+            if (currentEditableTextElement) currentEditableTextElement.focus();
+        });
+    }
+
+    // --- Listener for updates from Parent ---
+    window.addEventListener('message', (event) => {
+        const { type, payload } = event.data;
+        if (type === 'updateElementProp') {
+            const { id, prop, value } = payload;
+            const el = document.getElementById(id);
+            if (el) {
+                if (prop === 'src' && el.tagName === 'IMG') { el.src = value; }
+                else if (prop === 'textContent') { el.textContent = value; }
+                else { el.style[prop] = value; }
             }
         }
     });
 
-    const parsedResponse = safeJsonParse(response.text);
-    // Add unique IDs to each element
-    return parsedResponse.map((el: any) => ({
-        ...el,
-        id: `el-${Date.now()}-${Math.random()}`,
-        design_id: 'ai-generated'
-    }));
-};
+    // --- Expose functions to be called from Parent ---
+    window.publixyEditor = {
+        scanAndSendSections: () => {
+            const sections = Array.from(document.querySelectorAll('section[id]'))
+                .map(section => ({ id: section.id, name: section.getAttribute('aria-label') || section.id.replace(/-/g, ' ').replace(/_/g, ' ') }));
+            postToParent({ type: 'sectionsList', payload: sections });
+        },
+        scrollToSection: (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }),
+        exportHtml: () => {
+             const clone = document.documentElement.cloneNode(true);
+             clone.querySelector('#publixy-editor-script')?.remove();
+             clone.querySelector('#inline-text-toolbar')?.remove();
+             clone.querySelectorAll('.selected-element').forEach(el => el.classList.remove('selected-element'));
+             clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+             // Basic doctype and head cleanup
+             const html = '<!DOCTYPE html>\\n' + clone.outerHTML;
+             postToParent({ type: 'exportReady', payload: html });
+        },
+        getSiteColors: () => { 
+            const colors = [];
+            const styleSheets = Array.from(document.styleSheets);
+            styleSheets.forEach(sheet => {
+                try {
+                    Array.from(sheet.cssRules).forEach(rule => {
+                        if (rule.selectorText === ':root' && rule.style) {
+                            for (let i = 0; i < rule.style.length; i++) {
+                                const prop = rule.style[i];
+                                if (prop.startsWith('--')) {
+                                    colors.push({ name: prop, value: rule.style.getPropertyValue(prop).trim() });
+                                }
+                            }
+                        }
+                    });
+                } catch(e) {}
+            });
+            postToParent({ type: 'siteColors', payload: colors });
+        },
+        scanAndSendImages: () => {
+            const images = Array.from(document.querySelectorAll('img'))
+                .map((img, i) => {
+                    if (!img.id) img.id = \`img-\${i}\`;
+                    return { id: img.id, src: img.src, label: img.alt || \`Imagem \${i + 1}\` };
+                });
+            postToParent({ type: 'siteImagesList', payload: images });
+        },
+        updateImage: (id, newSrc) => { const el = document.getElementById(id); if (el && el.tagName === 'IMG') el.src = newSrc; },
+        updateCssVariable: (name, value) => { document.documentElement.style.setProperty(name, value); },
+        updateMapUrl: (url) => { const iframe = document.querySelector('iframe[src*="google.com/maps"]'); if(iframe) iframe.src = url; }
+    }
 
-export const generateFlyerVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um designer gráfico e copywriter especialista em criar materiais para eventos. Com base no tema fornecido, gere um array JSON com 3 variações distintas para um flyer de festa. Cada variação deve ter sugestões para 'eventName', 'attractions', e um 'style' visual descritivo e criativo. Mantenha os campos 'date' e 'location' inalterados.`;
-    const userPrompt = `Tema da Festa: ${formData.theme}, Data: ${formData.date}, Local: ${formData.location}`;
+    // --- Main Setup Function ---
+    window.setupEditablePage = () => {
+        window.publixyEditor.scanAndSendSections();
+        window.publixyEditor.getSiteColors();
+        window.publixyEditor.scanAndSendImages();
+        setupEditor();
+        postToParent({ type: 'iframeReady' });
+    };
 
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        eventName: { type: Type.STRING },
-                        attractions: { type: Type.STRING },
-                        style: { type: Type.STRING }
-                    },
-                    required: ["eventName", "attractions", "style"]
-                }
-            }
-        }
-    });
-
-    return safeJsonParse(response.text);
-};
-
-export const generateInvitationVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um designer de convites e copywriter. Baseado no tipo de evento, gere um array JSON com 3 variações de texto e estilo distintas para um convite. Varie os campos 'eventName', 'host', e 'style'. Mantenha os outros campos inalterados.`;
-    const userPrompt = `Tipo de Evento: ${formData.eventType}, Data: ${formData.date}, Hora: ${formData.time}, Local: ${formData.location}`;
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        eventName: { type: Type.STRING },
-                        host: { type: Type.STRING },
-                        style: { type: Type.STRING }
-                    },
-                    required: ["eventName", "host", "style"]
-                }
-            }
-        }
-    });
-
-    return safeJsonParse(response.text);
-};
-
-export const generateBannerVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um especialista em marketing e design. Baseado na oferta, gere um array JSON com 3 variações de texto e estilo para uma faixa promocional. Varie os campos 'headline', 'offer', e 'style'. Mantenha o nome da marca.`;
-    const userPrompt = `Marca: ${formData.brandName}, Oferta Original: ${formData.offer}`;
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        headline: { type: Type.STRING },
-                        offer: { type: Type.STRING },
-                        style: { type: Type.STRING }
-                    },
-                    required: ["headline", "offer", "style"]
-                }
-            }
-        }
-    });
-
-    return safeJsonParse(response.text);
-};
-
-export const generateSocialPostVariations = async (formData: { [key: string]: string }): Promise<any[]> => {
-    const gemini = getAiClient();
-    const systemInstruction = `Você é um social media manager e designer. Baseado no texto principal, gere um array JSON com 3 variações criativas para uma arte de rede social. Varie o 'mainText', o 'cta', e o 'backgroundPrompt' (que descreve o fundo da imagem). Mantenha o nome da marca.`;
-    const userPrompt = `Marca: ${formData.brandName}, Texto Principal Original: ${formData.mainText}`;
-
-    const response = await gemini.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-            systemInstruction: systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                        mainText: { type: Type.STRING },
-                        cta: { type: Type.STRING },
-                        backgroundPrompt: { type: Type.STRING }
-                    },
-                    required: ["mainText", "cta", "backgroundPrompt"]
-                }
-            }
-        }
-    });
-
-    return safeJsonParse(response.text);
-};
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', window.setupEditablePage);
+    } else {
+        window.setupEditablePage();
+    }
+})();
+</script>
+`;

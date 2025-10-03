@@ -223,9 +223,10 @@ const GoogleAdsGeneratorPage: React.FC = () => {
                 </form>
                 <div id="ad-results-container" className="space-y-6">
                     {isLoading && (
-                        <div className="text-center text-gray-500 dark:text-gray-400 pt-16">
-                            <div className="loading-dots text-2xl">A gerar anúncios</div>
-                            <p className="mt-4">A IA está a criar as suas campanhas...</p>
+                        <div className="flex flex-col items-center justify-center text-center text-[var(--text-secondary)] min-h-[500px] lg:min-h-full animate-fadeIn">
+                            <div className="spinner mb-4"></div>
+                            <p className="text-lg font-semibold text-[var(--text-headings)]">A gerar anúncios...</p>
+                            <p className="mt-2 text-sm">A IA está a criar as suas campanhas.</p>
                         </div>
                     )}
                     {error && (

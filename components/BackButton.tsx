@@ -12,7 +12,7 @@ const BackButton: React.FC = () => {
             className="mb-8 flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors focus:outline-none"
             aria-label="Voltar"
         >
-            <i className="fas fa-arrow-left"></i>
+            <i className="fas fa-arrow-left icon-interactive"></i>
             Voltar
         </button>
     );

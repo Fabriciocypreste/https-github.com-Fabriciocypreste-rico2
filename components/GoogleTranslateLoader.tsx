@@ -15,7 +15,7 @@ const GoogleTranslateLoader: React.FC = () => {
                     pageLanguage: 'pt',
                     autoDisplay: false,
                     // FIX: Include all available languages in the widget to ensure they can be selected.
-                    includedLanguages: 'pt,en,es,fr,sv,de,ar,hi,nl,ru,ja',
+                    includedLanguages: 'pt,en,es,fr,de,it,nl,sv,ru,ar,hi,ja,ko,zh-CN',
                 }, 'google_translate_element');
             }
         };

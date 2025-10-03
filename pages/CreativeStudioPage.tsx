@@ -47,18 +47,42 @@ const CreativeStudioPage: React.FC = () => {
     );
 
     return (
-         <div className="flex flex-col lg:flex-row gap-8">
-            <aside className="w-full lg:w-1/4 xl:w-1/5">
-                <h2 className="text-xl font-bold text-[var(--text-headings)] mb-4">Ferramentas Criativas</h2>
-                <nav className="space-y-2 bg-[var(--bg-secondary)] p-4 rounded-lg shadow-md border border-[var(--border-primary)]">
-                    {toolsConfig.map(tool => (
-                        <NavButton key={tool.id} tool={tool} />
-                    ))}
-                </nav>
-            </aside>
-            <main className="flex-grow lg:w-3/4 xl:w-4/5">
-                {renderActiveTool()}
-            </main>
+        <div className="space-y-16">
+            <section className="w-screen relative left-1/2 -translate-x-1/2 mt-[92px]">
+                <div className="relative w-full h-[470px] overflow-hidden">
+                    <img
+                        src="https://rmjconcept.com/ban2.png"
+                        alt="Banner do Estúdio Criativo Publixy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/30"></div>
+                </div>
+            </section>
+
+            <section className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center max-w-4xl mx-auto mb-16">
+                    <h1 className="text-4xl sm:text-5xl font-extrabold text-white">
+                        Estúdio Criativo
+                    </h1>
+                    <p className="mt-4 text-lg text-slate-300">
+                       Explore nosso conjunto de ferramentas de IA para gerar e editar imagens. Crie conteúdo visual incrível em segundos, de imagens a partir de texto a edições complexas com simples comandos.
+                    </p>
+                </div>
+            
+                 <div className="flex flex-col lg:flex-row gap-8">
+                    <aside className="w-full lg:w-1/4 xl:w-1/5 self-start lg:sticky lg:top-28">
+                        <h2 className="text-xl font-bold text-[var(--text-headings)] mb-4">Ferramentas Criativas</h2>
+                        <nav className="space-y-2 bg-[var(--bg-secondary)] p-4 rounded-lg shadow-md border border-[var(--border-primary)]">
+                            {toolsConfig.map(tool => (
+                                <NavButton key={tool.id} tool={tool} />
+                            ))}
+                        </nav>
+                    </aside>
+                    <main className="flex-grow lg:w-3/4 xl:w-4/5">
+                        {renderActiveTool()}
+                    </main>
+                </div>
+            </section>
         </div>
     );
 };

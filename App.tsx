@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Page, Theme } from './types';
 import * as constants from './constants';
-// FIX: Update to import the new Header component from the components directory.
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ChatWidget from './components/ChatWidget';
@@ -18,6 +17,7 @@ const SocialMediaSchedulingPage = lazy(() => import('./pages/ContentCalendarPage
 const CoverPhotoGeneratorPage = lazy(() => import('./pages/CoverPhotoGeneratorPage'));
 const AvatarGeneratorPage = lazy(() => import('./pages/AvatarGeneratorPage'));
 const MagicTextEditorPage = lazy(() => import('./pages/MagicTextEditorPage'));
+const GoogleSearchAssistantPage = lazy(() => import('./pages/GoogleSearchAssistantPage'));
 const CreativeStudioPage = lazy(() => import('./pages/CreativeStudioPage'));
 const VideoGeneratorPage = lazy(() => import('./pages/VideoGeneratorPage'));
 const AnimatedGifGeneratorPage = lazy(() => import('./pages/AnimatedGifGeneratorPage'));
@@ -28,8 +28,7 @@ const BackgroundRemoverTool = lazy(() => import('./pages/creative-tools/Backgrou
 const PhotoEnhancerTool = lazy(() => import('./pages/creative-tools/PhotoEnhancerTool'));
 const ObjectRemoverTool = lazy(() => import('./pages/creative-tools/ObjectRemoverTool'));
 const ImageTranslatorTool = lazy(() => import('./pages/creative-tools/ImageTranslatorTool'));
-const AIVoiceoverGeneratorPage = lazy(() => import('./pages/AIVoiceoverGeneratorPage'));
-const AIMusicGeneratorPage = lazy(() => import('./pages/AIMusicGeneratorPage'));
+const SoundStudioPage = lazy(() => import('./pages/SoundStudioPage'));
 const LogoGeneratorPage = lazy(() => import('./pages/LogoGeneratorPage'));
 const MascotGeneratorPage = lazy(() => import('./pages/MascotGeneratorPage'));
 const BusinessCardGeneratorPage = lazy(() => import('./pages/BusinessCardGeneratorPage'));
@@ -40,7 +39,6 @@ const WebsiteBannerGeneratorPage = lazy(() => import('./pages/WebsiteBannerGener
 const InvitationGeneratorPage = lazy(() => import('./pages/InvitationGeneratorPage'));
 const PartyFlyerGeneratorPage = lazy(() => import('./pages/PartyFlyerGeneratorPage'));
 const MenuGeneratorPage = lazy(() => import('./pages/MenuGeneratorPage'));
-// FIX: Completed truncated import statement.
 const PromotionalBannerGeneratorPage = lazy(() => import('./pages/PromotionalBannerGeneratorPage'));
 const AboutUsPage = lazy(() => import('./pages/AboutUsPage'));
 const AffiliatesPage = lazy(() => import('./pages/AffiliatesPage'));
@@ -52,7 +50,6 @@ const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ContractGeneratorPage = lazy(() => import('./pages/ContractGeneratorPage'));
 const CorporateFolderGeneratorPage = lazy(() => import('./pages/CorporateFolderGeneratorPage'));
-const EditorPage = lazy(() => import('./pages/EditorPage'));
 const FAQPage = lazy(() => import('./pages/FAQPage'));
 const GameGeneratorPage = lazy(() => import('./pages/GameGeneratorPage'));
 const InteriorDesignerPage = lazy(() => import('./pages/InteriorDesignerPage'));
@@ -76,6 +73,10 @@ const TShirtDesignGeneratorPage = lazy(() => import('./pages/TShirtDesignGenerat
 const FanProfilePage = lazy(() => import('./pages/FanProfilePage'));
 const VirtualTryOnPage = lazy(() => import('./pages/VirtualTryOnPage'));
 const MockupGeneratorPage = lazy(() => import('./pages/MockupGeneratorPage'));
+const SpecialistPage = lazy(() => import('./pages/SpecialistPage'));
+const UserPage = lazy(() => import('./pages/UserPage'));
+const EditorPage = lazy(() => import('./pages/EditorPage'));
+const EbookGeneratorPage = lazy(() => import('./pages/EbookGeneratorPage'));
 
 const App: React.FC = () => {
     const [theme, setTheme] = useState<Theme>('dark');
@@ -102,18 +103,23 @@ const App: React.FC = () => {
     useEffect(() => {
         const handlePopState = () => {
             const hash = window.location.hash.replace('#', '');
-            const page = Object.values(Page).includes(hash as Page) ? hash : (hash.startsWith('profession/') ? hash : Page.Home);
+            const page = Object.values(Page).includes(hash as Page) ? hash : (hash.startsWith('profession/') ? hash : (hash.startsWith('specialist/') ? hash : Page.Home));
             setCurrentPage(page);
         };
         window.addEventListener('popstate', handlePopState);
         handlePopState();
         return () => window.removeEventListener('popstate', handlePopState);
     }, []);
-
+    
     const renderPage = () => {
         if (currentPage.startsWith('profession/')) {
             const slug = currentPage.split('/')[1];
             return <ProfessionPage slug={slug} />;
+        }
+        
+        if (currentPage.startsWith('specialist/')) {
+            const slug = currentPage.split('/')[1];
+            return <SpecialistPage slug={slug} onNavigate={handleNavigate} />;
         }
 
         const siteContent = {
@@ -142,6 +148,7 @@ const App: React.FC = () => {
             case Page.CoverPhotoGenerator: return <CoverPhotoGeneratorPage />;
             case Page.AvatarGenerator: return <AvatarGeneratorPage />;
             case Page.MagicTextEditor: return <MagicTextEditorPage />;
+            case Page.GoogleSearchAssistant: return <GoogleSearchAssistantPage />;
             case Page.ImageGenerator: return <CreativeStudioPage />;
             case Page.VideoGenerator: return <VideoGeneratorPage />;
             case Page.AnimatedGifGenerator: return <AnimatedGifGeneratorPage />;
@@ -152,8 +159,7 @@ const App: React.FC = () => {
             case Page.PhotoEnhancer: return <PhotoEnhancerTool />;
             case Page.ObjectRemover: return <ObjectRemoverTool />;
             case Page.ImageTranslator: return <ImageTranslatorTool />;
-            case Page.AIVoiceoverGenerator: return <AIVoiceoverGeneratorPage />;
-            case Page.AIMusicGenerator: return <AIMusicGeneratorPage />;
+            case Page.SoundStudio: return <SoundStudioPage />;
             case Page.LogoGenerator: return <LogoGeneratorPage />;
             case Page.MascotGenerator: return <MascotGeneratorPage />;
             case Page.BusinessCardGenerator: return <BusinessCardGeneratorPage />;
@@ -186,11 +192,27 @@ const App: React.FC = () => {
             case Page.ColoringBookGenerator: return <ColoringBookGeneratorPage />;
             case Page.GameGenerator: return <GameGeneratorPage />;
             case Page.ContractGenerator: return <ContractGeneratorPage />;
+            case Page.EbookGenerator: return <EbookGeneratorPage />;
             case Page.CreativeStudio: return <CreativeStudioPage />;
-            case Page.Editor: return <EditorPage />;
             case Page.MyContent: return <MyContentPage onNavigate={handleNavigate} />;
+            case Page.Editor: {
+                const htmlContent = sessionStorage.getItem('landingPageHtmlForEditor');
+                if (htmlContent === null) {
+                    // Redirect if no content is found, which can happen on a page refresh or direct navigation.
+                    handleNavigate(Page.MyContent);
+                    return <MyContentPage onNavigate={handleNavigate} />;
+                }
+                return <EditorPage 
+                    initialHtmlContent={htmlContent} 
+                    onBack={() => {
+                        sessionStorage.removeItem('landingPageHtmlForEditor');
+                        handleNavigate(Page.MyContent);
+                    }} 
+                />;
+            }
             case Page.FanProfile: return <FanProfilePage />;
             case Page.PaidTrafficService: return <PaidTrafficServicePage />;
+            case Page.User: return <UserPage onNavigate={handleNavigate} />;
             case Page.Youtubers: return <ProfessionalsPage type="Youtubers" />;
             case Page.Influencers: return <ProfessionalsPage type="Influencers" />;
             case Page.Agencies: return <ProfessionalsPage type="Agencies" />;
@@ -198,6 +220,22 @@ const App: React.FC = () => {
             default: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
         }
     };
+
+    const isBannerPage =
+        currentPage === Page.Home ||
+        currentPage === Page.ImageGenerator ||
+        currentPage === Page.CreativeStudio ||
+        currentPage === Page.LandingPage ||
+        currentPage === Page.AboutUs ||
+        currentPage === Page.Affiliates ||
+        currentPage === Page.Youtubers ||
+        currentPage === Page.Influencers ||
+        currentPage === Page.Agencies ||
+        currentPage === Page.Freelancers ||
+        currentPage.startsWith('profession/') ||
+        currentPage.startsWith('specialist/');
+        
+    const isEditorPage = currentPage === Page.Editor;
 
     return (
         <div className="relative min-h-screen w-full overflow-x-hidden">
@@ -208,19 +246,18 @@ const App: React.FC = () => {
             <div className="fixed -top-40 -left-40 w-96 h-96 bg-purple-500/20 rounded-full filter blur-3xl animate-blob -z-10 hidden dark:block"></div>
             <div className="fixed -bottom-40 -right-40 w-96 h-96 bg-fuchsia-500/20 rounded-full filter blur-3xl animate-blob animation-delay-2000 -z-10 hidden dark:block"></div>
 
-            <GoogleTranslateLoader />
-            <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />
-            <main className={`main-content ${currentPage !== Page.Home ? 'pt-20' : ''}`}>
+            {!isEditorPage && <GoogleTranslateLoader />}
+            {!isEditorPage && <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />}
+            <main className={`main-content ${!isBannerPage && !isEditorPage ? 'pt-20' : ''}`}>
                 <Suspense fallback={<div>Carregando página...</div>}>
                     {renderPage()}
                 </Suspense>
             </main>
-            <Footer onNavigate={handleNavigate} />
-            <ChatWidget />
-            <BottomNavBar onNavigate={handleNavigate} currentPage={currentPage} />
+            {!isEditorPage && <Footer onNavigate={handleNavigate} />}
+            {!isEditorPage && <ChatWidget />}
+            {!isEditorPage && <BottomNavBar onNavigate={handleNavigate} currentPage={currentPage} />}
         </div>
     );
 };
 
-// FIX: Add default export to resolve the error in index.tsx.
 export default App;

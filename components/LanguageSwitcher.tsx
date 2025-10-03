@@ -6,13 +6,16 @@ const languages = [
     { code: 'en', name: 'English', countryCode: 'us' },
     { code: 'es', name: 'Español', countryCode: 'es' },
     { code: 'fr', name: 'Français', countryCode: 'fr' },
-    { code: 'sv', name: 'Svenska', countryCode: 'se' },
     { code: 'de', name: 'Deutsch', countryCode: 'de' },
+    { code: 'it', name: 'Italiano', countryCode: 'it' },
+    { code: 'nl', name: 'Nederlands', countryCode: 'nl' },
+    { code: 'sv', name: 'Svenska', countryCode: 'se' },
+    { code: 'ru', name: 'Русский', countryCode: 'ru' },
     { code: 'ar', name: 'العربية', countryCode: 'sa' },
     { code: 'hi', name: 'हिन्दी', countryCode: 'in' },
-    { code: 'nl', name: 'Nederlands', countryCode: 'nl' },
-    { code: 'ru', name: 'Русский', countryCode: 'ru' },
     { code: 'ja', name: '日本語', countryCode: 'jp' },
+    { code: 'ko', name: '한국어', countryCode: 'kr' },
+    { code: 'zh-CN', name: '中文 (简体)', countryCode: 'cn' },
 ];
 
 const LanguageSwitcher: React.FC = () => {

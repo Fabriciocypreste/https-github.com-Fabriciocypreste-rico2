@@ -5,6 +5,20 @@ import { Type } from '@google/genai';
 import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
+import AIAssistButton from '../components/AIAssistButton';
+
+const reassuringMessages = [
+    'A renderizar os píxeis... pode demorar um pouco.',
+    'A IA está a trabalhar arduamente na sua obra-prima em vídeo.',
+    'A compilar fotogramas... a criatividade leva tempo!',
+    'Quase pronto! A dar os toques finais na sua cena.',
+    'A sua cena de vídeo está a ser gerada. Obrigado pela sua paciência.',
+    'A magia está a acontecer. Aguarde mais um pouco.',
+    'A IA está a consultar os seus diretores de cinema internos.',
+];
+
+const baseStyleOptions = ['Cinematográfico', 'Animação 3D', 'Anime', 'Fantasia', 'Vaporwave', 'Fotografia Realista', 'Stop Motion'];
+
 
 const VideoGeneratorPage: React.FC = () => {
     const [promptParts, setPromptParts] = useState({
@@ -22,6 +36,9 @@ const VideoGeneratorPage: React.FC = () => {
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const pollingIntervalRef = useRef<number | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof promptParts, boolean>>>({});
+    const [styleOptions, setStyleOptions] = useState(baseStyleOptions);
+    const [aiStyleLoading, setAiStyleLoading] = useState(false);
+
 
     useEffect(() => {
         const poll = async () => {
@@ -42,7 +59,8 @@ const VideoGeneratorPage: React.FC = () => {
                     }
                     setIsLoading(false);
                 } else {
-                     setLoadingMessage('A geração do vídeo está em andamento. Pode demorar alguns minutos...');
+                     const randomIndex = Math.floor(Math.random() * reassuringMessages.length);
+                     setLoadingMessage(reassuringMessages[randomIndex]);
                 }
             } catch (err) {
                 console.error(err);
@@ -83,6 +101,30 @@ const VideoGeneratorPage: React.FC = () => {
             setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
         }
     };
+    
+    const handleAIStyleAssist = async () => {
+        setAiStyleLoading(true);
+        setError(null);
+        try {
+            const contextPrompt = `Para um vídeo sobre "${promptParts.subject}", "${promptParts.action}" em "${promptParts.environment}"`;
+            const suggestionPrompt = `Sugira 5 estilos artísticos criativos para um vídeo com o seguinte tema: ${contextPrompt}. Retorne apenas uma lista separada por vírgulas (ex: Cinematográfico, Animação 3D, Fantasia).`;
+            const suggestionsString = await generateTextSuggestion(suggestionPrompt);
+            const newStyles = suggestionsString.split(',').map(s => s.trim()).filter(s => s);
+            if (newStyles.length > 0) {
+                // Combine and remove duplicates
+                const combined = [...baseStyleOptions, ...newStyles];
+                const uniqueStyles = [...new Set(combined)];
+                setStyleOptions(uniqueStyles);
+                setPromptParts(prev => ({ ...prev, style: newStyles[0] }));
+            }
+        } catch (err) {
+            console.error(`AI style assist failed:`, err);
+            setError(`Falha ao gerar sugestões de estilo.`);
+        } finally {
+            setAiStyleLoading(false);
+        }
+    };
+
 
     const handleFillExample = async () => {
         setExampleLoading(true);
@@ -207,16 +249,28 @@ const VideoGeneratorPage: React.FC = () => {
                             isAILoading={aiLoadingFields.environment}
                         />
                     </div>
-                    <FormField
-                        name="style"
-                        label="Estilo Artístico"
-                        icon="fa-palette"
-                        iconColor="text-violet-500"
-                        type="select"
-                        value={promptParts.style}
-                        onChange={handleChange}
-                        options={['Cinematográfico', 'Animação 3D', 'Anime', 'Fantasia', 'Vaporwave']}
-                    />
+                    
+                    <div className="space-y-1">
+                        <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)] group">
+                            <i className={`fas fa-palette w-6 text-center text-lg mr-2 text-violet-500 icon-interactive`}></i>
+                            Estilo Artístico
+                        </label>
+                        <div className="flex">
+                            <select
+                                id="style"
+                                name="style"
+                                className="w-full form-select p-3 text-base rounded-r-none"
+                                value={promptParts.style}
+                                onChange={handleChange}
+                            >
+                                {styleOptions.map(option => (
+                                    <option key={option} value={option}>{option}</option>
+                                ))}
+                            </select>
+                            <AIAssistButton onClick={handleAIStyleAssist} isLoading={aiStyleLoading} title="Sugerir estilos com IA" />
+                        </div>
+                    </div>
+
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { generateVideo, checkVideoStatus, generateFormExample } from '../services/geminiService';
-import HowToUse from '../components/HowToUse';
+import { generateVideo, checkVideoStatus, generateFormExample } from '../../services/geminiService';
+import HowToUse from '../../components/HowToUse';
 import { Type } from '@google/genai';
 
 const VideoToVideoGeneratorPage: React.FC = () => {
@@ -146,35 +146,35 @@ const VideoToVideoGeneratorPage: React.FC = () => {
     return (
         <section id="video-to-video-page" className="space-y-12">
             <div className="text-center">
-                <h2 className="text-4xl font-bold text-gray-900">Gerador de Vídeo para Vídeo</h2>
-                <p className="mt-4 text-gray-600">Envie um vídeo, descreva a alteração e deixe a IA criar uma nova cena.</p>
+                <h2 className="text-4xl font-bold text-[var(--text-headings)]">Gerador de Vídeo para Vídeo</h2>
+                <p className="mt-4 text-[var(--text-secondary)]">Envie um vídeo, descreva a alteração e deixe a IA criar uma nova cena.</p>
             </div>
 
             <HowToUse steps={tutorialSteps} title="Como Transformar Vídeos" />
 
             <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
+                <div className="bg-[var(--bg-secondary)] p-8 rounded-lg shadow-md border border-[var(--border-primary)]">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">1. Carregue o Vídeo de Referência</label>
+                            <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">1. Carregue o Vídeo de Referência</label>
                             <div 
-                                className="flex justify-center items-center w-full h-48 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-100"
+                                className="flex justify-center items-center w-full h-48 border-2 border-dashed border-[var(--border-secondary)] rounded-lg cursor-pointer hover:bg-[var(--bg-tertiary)]"
                                 onClick={() => fileInputRef.current?.click()}
                             >
                                 {referenceVideo ? (
                                     <video src={referenceVideo.url} className="max-h-full max-w-full" muted loop />
                                 ) : (
                                     <div className="text-center">
-                                        <i className="fas fa-video text-3xl text-gray-400"></i>
-                                        <p className="text-xs text-gray-500 mt-2">Clique para carregar o vídeo</p>
+                                        <i className="fas fa-video text-3xl text-[var(--text-secondary)]"></i>
+                                        <p className="text-xs text-[var(--text-secondary)] mt-2">Clique para carregar o vídeo</p>
                                     </div>
                                 )}
                             </div>
                             <input type="file" ref={fileInputRef} accept="video/*" onChange={handleFileChange} className="hidden" />
                         </div>
                         <div>
-                            <label htmlFor="prompt" className="block text-sm font-medium text-gray-700 mb-1">2. Descreva a Transformação</label>
-                            <textarea id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} className="w-full light-textarea p-2" required />
+                            <label htmlFor="prompt" className="block text-sm font-medium text-[var(--text-primary)] mb-1">2. Descreva a Transformação</label>
+                            <textarea id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} className="w-full form-textarea p-2" required />
                         </div>
                         <div className="flex flex-col sm:flex-row gap-4 !mt-6">
                             <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
@@ -186,9 +186,9 @@ const VideoToVideoGeneratorPage: React.FC = () => {
                         </div>
                     </form>
                 </div>
-                <div className="flex items-center justify-center bg-gray-100 rounded-lg border border-gray-200 p-4 min-h-[400px]">
+                <div className="flex items-center justify-center bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-primary)] p-4 min-h-[400px]">
                     {isLoading && (
-                        <div className="text-center text-gray-500">
+                        <div className="text-center text-[var(--text-secondary)]">
                             <i className="fas fa-spinner fa-spin fa-3x mb-4"></i>
                             <p className="loading-dots">{loadingMessage}</p>
                         </div>
@@ -205,7 +205,7 @@ const VideoToVideoGeneratorPage: React.FC = () => {
                         </div>
                     )}
                     {!isLoading && !error && !videoUrl && (
-                        <div className="text-center text-gray-500">
+                        <div className="text-center text-[var(--text-secondary)]">
                              <i className="fas fa-magic fa-3x mb-4"></i>
                             <p>O seu vídeo transformado aparecerá aqui.</p>
                         </div>

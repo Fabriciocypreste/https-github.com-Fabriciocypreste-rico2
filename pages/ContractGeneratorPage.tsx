@@ -194,7 +194,12 @@ const ContractGeneratorPage: React.FC = () => {
                     />
                 </form>
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col min-h-[500px] lg:min-h-0">
-                    {isLoading && <div className="flex-grow flex items-center justify-center text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A redigir o seu contrato...</div></div>}
+                    {isLoading && (
+                        <div className="flex flex-col items-center justify-center text-center text-[var(--text-secondary)] flex-grow animate-fadeIn">
+                            <div className="spinner mb-4"></div>
+                            <p className="text-lg font-semibold text-[var(--text-headings)]">A redigir o seu contrato...</p>
+                        </div>
+                    )}
                     {error && <div className="flex-grow flex items-center justify-center text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
                     {contractText ? (
                         <div className="flex-grow flex flex-col">

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { generateMagicText, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+// FIX: Removed non-existent 'generateMagicText' import. Will use 'generateTextSuggestion'.
+import { generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
@@ -66,7 +67,9 @@ const MagicTextEditorPage: React.FC = () => {
         setError(null);
         setGeneratedText(null);
         try {
-            const result = await generateMagicText(prompt, contentType);
+            // FIX: Use generateTextSuggestion with a composed prompt instead of the non-existent generateMagicText.
+            const fullPrompt = `Gere o seguinte tipo de conteúdo: "${contentType}" com base no seguinte prompt: "${prompt}". Retorne apenas o texto gerado.`;
+            const result = await generateTextSuggestion(fullPrompt);
             setGeneratedText(result);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o texto.');
@@ -132,7 +135,12 @@ const MagicTextEditorPage: React.FC = () => {
                 </form>
 
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col min-h-[500px] lg:min-h-0">
-                    {isLoading && <div className="flex-grow flex items-center justify-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A IA está a escrever...</div></div>}
+                    {isLoading && (
+                        <div className="flex flex-col items-center justify-center text-center text-[var(--text-secondary)] flex-grow animate-fadeIn">
+                            <div className="spinner mb-4"></div>
+                            <p className="text-lg font-semibold text-[var(--text-headings)]">A IA está a escrever...</p>
+                        </div>
+                    )}
                     {error && <div className="flex-grow flex items-center justify-center text-red-500 text-center"><p>Ocorreu um erro: {error}</p></div>}
                     {generatedText ? (
                         <div className="flex-grow flex flex-col w-full">

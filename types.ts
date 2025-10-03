@@ -1,31 +1,6 @@
-export interface Testimonial {
-    id?: number | string;
-    quote: string;
-    author: string;
-    title: string;
-    avatar: string;
-}
+import { GoogleGenAI, GenerateContentResponse, Type, Modality, Chat, Content } from "@google/genai";
 
-export interface PricingPlan {
-    id?: number | string;
-    name: string;
-    description: string;
-    price: string;
-    period: string;
-    features: string[];
-    isPopular: boolean;
-    ctaLink: string;
-    availability: string;
-    ctaText: string;
-}
-
-export interface Banner {
-    id?: number | string;
-    type: 'image' | 'video';
-    src: string;
-    title: string;
-    text: string;
-}
+// FIX: All type definitions are now consolidated and exported from this file.
 
 export type Theme = 'light' | 'dark';
 
@@ -46,6 +21,7 @@ export enum Page {
     CoverPhotoGenerator = 'cover-photo-generator',
     AvatarGenerator = 'avatar-generator',
     MagicTextEditor = 'magic-text-editor',
+    GoogleSearchAssistant = 'google-search-assistant',
     ImageGenerator = 'image-generator',
     VideoGenerator = 'video-generator',
     AnimatedGifGenerator = 'animated-gif-generator',
@@ -56,8 +32,7 @@ export enum Page {
     PhotoEnhancer = 'photo-enhancer',
     ObjectRemover = 'object-remover',
     ImageTranslator = 'image-translator',
-    AIVoiceoverGenerator = 'ai-voiceover-generator',
-    AIMusicGenerator = 'ai-music-generator',
+    SoundStudio = 'sound-studio',
     LogoGenerator = 'logo-generator',
     MascotGenerator = 'mascot-generator',
     BusinessCardGenerator = 'business-card-generator',
@@ -90,35 +65,68 @@ export enum Page {
     ColoringBookGenerator = 'coloring-book-generator',
     GameGenerator = 'game-generator',
     ContractGenerator = 'contract-generator',
+    EbookGenerator = 'ebook-generator',
     CreativeStudio = 'creative-studio',
     Editor = 'editor',
     MyContent = 'my-content',
-    User = 'user',
-// FIX: Add 'FanProfile' to the Page enum to resolve the error in App.tsx.
     FanProfile = 'fan-profile',
     PaidTrafficService = 'paid-traffic-service',
+    User = 'user',
     Youtubers = 'youtubers',
     Influencers = 'influencers',
     Agencies = 'agencies',
-    Freelancers = 'freelancers',
+    Freelancers = 'freelancers'
+}
+
+export interface Testimonial {
+    id?: number | string;
+    quote: string;
+    author: string;
+    title: string;
+    avatar: string;
+}
+
+export interface PricingPlan {
+    name: string;
+    description: string;
+    price: string;
+    period: string;
+    features: string[];
+    isPopular: boolean;
+    ctaLink: string;
+    availability: string;
+    ctaText: string;
+}
+
+export interface Banner {
+    id: string;
+    type: 'image' | 'video';
+    src: string;
+    title: string;
+    text: string;
 }
 
 export interface StudioTool {
-    id?: number | string;
-    page: Page | string;
+    page: string;
     icon: string;
     title: string;
     shortTitle: string;
     description: string;
     category: string;
     imageUrl: string;
-    color?: string;
+    color: string;
 }
 
 export interface FaqItem {
     id?: number | string;
     question: string;
     answer: string;
+}
+
+export interface ChatMessage {
+    role: 'user' | 'model';
+    parts: { text: string }[];
+    imageUrl?: string;
 }
 
 export interface AdVariation {
@@ -146,17 +154,6 @@ export interface StorybookPage {
     isGenerating?: boolean;
 }
 
-export interface GameConcept {
-    name: string;
-    objective: string;
-    rules: string;
-    components: string;
-    backstory: string;
-    visual_prompt: string;
-    imageUrl?: string;
-    gameType: string;
-}
-
 export interface DesignElement {
     id: string;
     design_id: string;
@@ -166,7 +163,7 @@ export interface DesignElement {
     width: number;
     height: number | 'auto';
     zIndex: number;
-    rotation?: number;
+    rotation: number;
     content?: string;
     src?: string;
     color?: string;
@@ -177,15 +174,21 @@ export interface DesignElement {
     borderRadius?: number;
 }
 
-export interface ChatMessage {
-    role: 'user' | 'model';
-    parts: { text: string }[];
+export interface GameConcept {
+    name: string;
+    objective: string;
+    rules: string;
+    components: string;
+    backstory: string;
+    visual_prompt: string;
+    gameType: string;
+    imageUrl?: string;
 }
 
 export interface CalendarPost {
-    id: number | string;
+    id: number;
     scheduled_at: string; // YYYY-MM-DD
-    time: string; // HH:mm
+    time: string; // HH:MM
     platform: string;
     content: string;
 }
@@ -215,4 +218,112 @@ export interface Profession {
     description: string;
     tools: AIToolRecommendation[];
     useCases: UseCase[];
+}
+
+export interface SearchSource {
+    title: string;
+    uri: string;
+}
+
+export interface AISearchResult {
+    text: string;
+    sources: SearchSource[];
+}
+
+export interface SeoAnalysisResult {
+    caption_analysis: string;
+    keyword_suggestions: string[];
+    optimized_hashtags: string;
+    best_practices: string[];
+}
+
+export interface BriefingData {
+    project_info: {
+        profession: string;
+        project_name: string;
+        brand_name: string;
+        slogan: string;
+        description: string;
+        story: string;
+        audience: string;
+        tone_of_voice: string;
+    };
+    visual_identity: {
+        logo_url: string;
+        favicon_url: string;
+        brand_images: string[];
+        color_palette: string[];
+        typography: string;
+        style: string;
+        reference_sites: string[];
+        illustration_style: string;
+        referenceImage?: {
+            base64: string;
+            mimeType: string;
+        } | null;
+    };
+    site_objectives: {
+        main_goal: string;
+        primary_actions: string[];
+        integrations: string[];
+    };
+    site_structure: {
+        sections: string[];
+    };
+    content_and_copy: {
+        generate_texts_with_ai: boolean;
+        seo_keywords: string[];
+        primary_language: string;
+        cta_examples: string[];
+    };
+    functionalities: {
+        forms: boolean;
+        blog: boolean;
+        chatbot: boolean;
+        responsive: boolean;
+        seo_optimized: boolean;
+        user_login: boolean;
+        custom_features: string[];
+    };
+    contact_and_socials: {
+        phone: string;
+        email: string;
+        address: string;
+        whatsapp: string;
+        instagram: string;
+        facebook: string;
+        linkedin: string;
+        twitter: string;
+        tiktok: string;
+    };
+    notes: {
+        dont_include: string;
+        extra_instructions: string;
+    };
+}
+
+// E-book Generator Types
+export interface EbookChapterBlueprint {
+  id: number;
+  title: string;
+  contentPrompt: string;
+  imagePrompt: string;
+}
+
+export interface EbookBlueprint {
+  title: string;
+  coverImagePrompt: string;
+  chapters: EbookChapterBlueprint[];
+}
+
+export interface EbookChapter extends EbookChapterBlueprint {
+  content: string; // HTML content
+  imageUrls: string[];
+}
+
+export interface Ebook {
+  title: string;
+  coverImageUrl: string;
+  chapters: EbookChapter[];
+  blueprint: EbookBlueprint; // Store original prompts for regeneration
 }

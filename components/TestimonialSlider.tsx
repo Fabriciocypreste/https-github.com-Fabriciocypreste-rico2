@@ -29,8 +29,9 @@ const TestimonialSlider: React.FC<TestimonialSliderProps> = ({ testimonials }) =
     }
 
     return (
-        <section className="overflow-hidden">
-            <div className="container mx-auto px-6 text-center">
+        <section className="overflow-hidden relative">
+            <i className="fas fa-quote-left absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[12rem] text-gray-500/5 dark:text-white/5 transform -rotate-12 pointer-events-none z-0"></i>
+            <div className="container mx-auto px-6 text-center relative z-10">
                 <p className="font-semibold text-purple-600 dark:text-purple-400">Depoimentos</p>
                 <h2 className="text-4xl font-bold text-[var(--text-headings)] mt-2">Amado por Profissionais em Todo o Mundo</h2>
 

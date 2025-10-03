@@ -2,9 +2,9 @@ import React from 'react';
 
 // Card para a seção de estatísticas
 const StatCard: React.FC<{ value: string; label: string; icon: string }> = ({ value, label, icon }) => (
-    <div className="bg-white/5 dark:bg-slate-900/30 backdrop-blur-xl p-8 rounded-2xl border border-white/10 text-center flex flex-col items-center transition-transform hover:-translate-y-2 h-full shadow-2xl shadow-black/20">
+    <div className="content-card p-8 flex flex-col items-center text-center h-full group">
         <div className="flex-shrink-0 bg-gradient-to-br from-purple-500 to-fuchsia-500 p-4 rounded-full mb-4 ring-2 ring-white/20">
-            <i className={`fas ${icon} text-3xl text-white`}></i>
+            <i className={`fas ${icon} text-3xl text-white icon-interactive`}></i>
         </div>
         <p className="text-5xl font-bold text-white">{value}</p>
         <p className="text-sm text-slate-300 mt-1">{label}</p>
@@ -13,9 +13,9 @@ const StatCard: React.FC<{ value: string; label: string; icon: string }> = ({ va
 
 // Novo Card para a seção de valores
 const ValueCard: React.FC<{ title: string; text: string; icon: string }> = ({ title, text, icon }) => (
-    <div className="flex items-start space-x-4">
+    <div className="flex items-start space-x-4 group">
         <div className="flex-shrink-0 bg-purple-100 dark:bg-purple-900/50 p-4 rounded-full">
-            <i className={`fas ${icon} text-xl text-purple-600 dark:text-purple-400`}></i>
+            <i className={`fas ${icon} text-xl text-purple-600 dark:text-purple-400 icon-interactive`}></i>
         </div>
         <div>
             <h3 className="text-lg font-semibold text-white">{title}</h3>
@@ -27,7 +27,18 @@ const ValueCard: React.FC<{ title: string; text: string; icon: string }> = ({ ti
 
 const AboutUsPage: React.FC = () => {
     return (
-        <div className="space-y-24 md:space-y-32 py-8 sm:py-12">
+        <div className="space-y-24 md:space-y-32">
+             <section className="w-screen relative left-1/2 -translate-x-1/2 mt-[92px]">
+                <div className="relative w-full h-[470px] overflow-hidden">
+                    <img
+                        src="https://rmjconcept.com/ban2.png"
+                        alt="Banner da equipe Publixy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/30"></div>
+                </div>
+            </section>
+
             {/* Hero Section */}
             <section className="text-center max-w-4xl mx-auto flex flex-col items-center">
                  <img src="https://rmjconcept.com/logotipo.png" alt="Publixy Logo" className="w-48 h-auto mb-6" />
