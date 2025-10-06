@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-// FIX: Removed non-existent 'generateMagicText' import. Will use 'generateTextSuggestion'.
 import { generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
@@ -67,7 +66,6 @@ const MagicTextEditorPage: React.FC = () => {
         setError(null);
         setGeneratedText(null);
         try {
-            // FIX: Use generateTextSuggestion with a composed prompt instead of the non-existent generateMagicText.
             const fullPrompt = `Gere o seguinte tipo de conteúdo: "${contentType}" com base no seguinte prompt: "${prompt}". Retorne apenas o texto gerado.`;
             const result = await generateTextSuggestion(fullPrompt);
             setGeneratedText(result);

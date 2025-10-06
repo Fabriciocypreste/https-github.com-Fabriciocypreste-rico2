@@ -6,7 +6,7 @@ interface HeroSectionProps {
 }
 
 const slogans = [
-    "Publixy: o poder de 5 funcionários, por uma assinatura.",
+    "Publixy: o poder de 9 funcionários, por uma assinatura.",
     "De leigo a profissional em poucos cliques.",
     "Sua agência de marketing digital em forma de assinatura.",
     "Publixy: design, anúncios e conteúdo sem complicação.",
@@ -45,12 +45,14 @@ const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate }) => {
 
     return (
         <section id="section-hero" className="banner">
-            <video autoPlay muted loop playsInline className="banner-video">
-                <source src="https://rmjconcept.com/videosite/2.mp4" type="video/mp4" />
-                <source src="https://rmjconcept.com/videosite/1.mp4" type="video/mp4" />
-                Seu navegador não suporta vídeo de fundo.
-            </video>
-            <div className="banner-overlay"></div>
+            <video
+                className="banner-video"
+                src="https://rmjconcept.com/bannersite2.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+            ></video>
             <div className="banner-content animate-fadeInUp">
                 <div
                     aria-live="polite"

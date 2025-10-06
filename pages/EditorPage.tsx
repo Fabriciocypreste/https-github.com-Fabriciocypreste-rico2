@@ -23,10 +23,12 @@ interface SiteSection {
 interface EditorPageProps {
     initialHtmlContent: string;
     onBack: () => void;
+    onSave: (html: string, name: string) => Promise<void>;
+    projectName: string;
 }
 type ViewportSize = 'desktop' | 'tablet' | 'mobile';
 
-const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) => {
+const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack, onSave, projectName }) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [selectedElement, setSelectedElement] = useState<SelectedElement | null>(null);
     const [siteColors, setSiteColors] = useState<SiteColor[]>([]);
@@ -41,6 +43,9 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
         minify: false,
         format: false,
     });
+    const [isSaving, setIsSaving] = useState(false);
+    const [currentProjectName, setCurrentProjectName] = useState(projectName);
+    const [saveRequest, setSaveRequest] = useState<string | null>(null);
 
 
     const viewportSizes: Record<ViewportSize, string> = {
@@ -60,7 +65,7 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
     };
     
     const formatHtml = (html: string): string => {
-        let indent = '';
+        let indent: string = '';
         const tab = '  ';
         let formattedHtml = '';
         const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -108,7 +113,7 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
     };
 
     useEffect(() => {
-        const handleMessage = (event: MessageEvent) => {
+        const handleMessage = async (event: MessageEvent) => {
             if (event.source !== iframeRef.current?.contentWindow) return;
 
             const { type, payload } = event.data;
@@ -117,7 +122,7 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
                     setIsIframeReady(true);
                     break;
                 case 'elementSelected':
-                    setSelectedElement(payload);
+                    setSelectedElement(payload as SelectedElement);
                     setActiveTab('inspector');
                     break;
                 case 'elementDeselected':
@@ -132,16 +137,30 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
                 case 'siteImagesList':
                     setSiteImages(payload);
                     break;
-                case 'exportReady':
-                    let processedHtml = payload;
-                    if (exportOptions.minify) {
-                        processedHtml = minifyHtml(processedHtml);
-                    } else if (exportOptions.format) {
-                        processedHtml = formatHtml(processedHtml);
+                case 'exportReady': {
+                    const html = payload as string;
+                    if (saveRequest) {
+                        try {
+                            await onSave(html, saveRequest);
+                            alert('Design salvo com sucesso!');
+                        } catch (err: any) {
+                            alert('Falha ao salvar o design: ' + err.message);
+                        } finally {
+                            setIsSaving(false);
+                            setSaveRequest(null);
+                        }
+                    } else {
+                        let processedHtml = html;
+                        if (exportOptions.minify) {
+                            processedHtml = minifyHtml(processedHtml);
+                        } else if (exportOptions.format) {
+                            processedHtml = formatHtml(processedHtml);
+                        }
+                        downloadHtml(processedHtml, `${currentProjectName.replace(/\s+/g, '-')}.html`);
+                        setIsExportModalOpen(false);
                     }
-                    downloadHtml(processedHtml);
-                    setIsExportModalOpen(false);
                     break;
+                }
                 default:
                     break;
             }
@@ -149,7 +168,7 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
 
         window.addEventListener('message', handleMessage);
         return () => window.removeEventListener('message', handleMessage);
-    }, [exportOptions]); // Adiciona exportOptions às dependências para que o listener tenha os valores mais recentes
+    }, [exportOptions, saveRequest, onSave, currentProjectName]);
 
     const handlePropChange = (prop: string, value: string) => {
         if (!selectedElement) return;
@@ -183,6 +202,16 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
         callIframeMethod('updateMapUrl', newUrl);
     };
 
+    const handleSaveClick = () => {
+        const newName = prompt("Salvar design como:", currentProjectName);
+        if (newName && newName.trim() !== "") {
+            setCurrentProjectName(newName);
+            setIsSaving(true);
+            setSaveRequest(newName); // Trigger save flow
+            callIframeMethod('exportHtml');
+        }
+    };
+
     const InspectorPanel: React.FC = () => {
         if (!selectedElement) {
             return <div className="p-4 text-sm text-slate-400">Clique num elemento na página para o editar. Dê um duplo clique num texto para o editar diretamente.</div>;
@@ -197,6 +226,10 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
                     <p className="font-bold text-white capitalize">{selectedElement.tag}</p>
                 </div>
                 {editableProps.map(([prop, value]) => {
+                    if (typeof value !== 'string') {
+                        return null;
+                    }
+
                     const isColor = prop.toLowerCase().includes('color');
                     const isLongText = prop === 'textContent' && value.length > 50;
 
@@ -210,7 +243,7 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
                             />
                         );
                     }
-                    if (isLongText) {
+                    if (isLongText || (prop === 'textContent' && selectedElement.tag === 'div')) {
                         return (
                              <div key={prop}>
                                 <label className="block text-sm font-medium text-slate-400 capitalize">{prop.replace(/([A-Z])/g, ' $1')}</label>
@@ -240,14 +273,6 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
     };
     
     const ExportModal: React.FC = () => {
-        const handleOptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-            const { name, checked } = e.target;
-            setExportOptions(prev => ({
-                minify: name === 'minify' ? checked : false,
-                format: name === 'format' ? checked : false,
-            }));
-        };
-    
         const handleConfirmExport = () => {
             callIframeMethod('exportHtml');
         };
@@ -350,7 +375,10 @@ const EditorPage: React.FC<EditorPageProps> = ({ initialHtmlContent, onBack }) =
                     </button>
                 ))}
             </div>
-            <div>
+            <div className="flex items-center gap-4">
+                 <button onClick={handleSaveClick} disabled={isSaving} className="bg-green-600 px-4 py-2 text-sm font-semibold rounded-md hover:bg-green-700 disabled:bg-green-800 disabled:cursor-not-allowed">
+                    {isSaving ? <span className="loading-dots">A Salvar</span> : <><i className="fas fa-save mr-2"></i>Salvar</>}
+                </button>
                  <button onClick={() => setIsExportModalOpen(true)} className="bg-indigo-600 px-4 py-2 text-sm font-semibold rounded-md hover:bg-indigo-700">
                     <i className="fas fa-download mr-2"></i>Exportar HTML
                 </button>

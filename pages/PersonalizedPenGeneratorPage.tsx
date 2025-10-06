@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { generateMockupImage, generateFormExample } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import FormField from '../components/FormField';
 
 const PersonalizedPenGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
         penColor: 'prateada com detalhes em preto',
         scene: 'numa mesa de escritório de luxo, ao lado de um caderno de couro',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -32,7 +35,7 @@ const PersonalizedPenGeneratorPage: React.FC = () => {
             required: ["penColor", "scene"]
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -52,7 +55,19 @@ const PersonalizedPenGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
 
-        const finalPrompt = `Um mockup de uma caneta ${formData.penColor} ${formData.scene}. A área para o logótipo deve estar em destaque.`;
+        let visualTypeString = '';
+        switch (visualType) {
+            case 'Mulher': visualTypeString = ', sendo segurada por uma mulher'; break;
+            case 'Mulher Plus Size': visualTypeString = ', sendo segurada por uma mulher plus size'; break;
+            case 'Homem': visualTypeString = ', sendo segurada por um homem'; break;
+            case 'Homem Plus Size': visualTypeString = ', sendo segurada por um homem plus size'; break;
+            case 'Criança': visualTypeString = ', sendo segurada por uma criança'; break;
+            case 'Apenas o produto':
+            default:
+                visualTypeString = ''; break;
+        }
+        
+        const finalPrompt = `Um mockup de uma caneta ${formData.penColor} ${formData.scene}${visualTypeString}. A área para o logótipo deve estar em destaque.`;
 
         try {
             const url = await generateMockupImage(finalPrompt, logoImage, referenceImage ?? undefined);
@@ -113,6 +128,17 @@ const PersonalizedPenGeneratorPage: React.FC = () => {
                         </label>
                         <textarea id="scene" name="scene" value={formData.scene} onChange={handleChange} rows={3} className="w-full form-textarea p-3" placeholder="Ex: Numa mesa de reunião, ao lado de documentos" required />
                     </div>
+                    
+                     <FormField
+                        name="visualType"
+                        label="Tipo de Visual"
+                        icon="fa-user"
+                        iconColor="text-red-500"
+                        type="select"
+                        value={visualType}
+                        onChange={(e) => setVisualType(e.target.value)}
+                        options={['Apenas o produto', 'Mulher', 'Homem']}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}

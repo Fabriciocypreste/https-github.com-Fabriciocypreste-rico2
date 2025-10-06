@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateMockupImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import BackButton from '../components/BackButton';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -12,6 +13,7 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
         productType: 'Crachá de identificação vertical',
         scene: 'preso na lapela de um blazer num evento corporativo',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -31,7 +33,7 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -71,7 +73,19 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
 
-        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}`;
+        let visualTypeString = '';
+        switch (visualType) {
+            case 'Mulher': visualTypeString = ', sendo usado por uma mulher'; break;
+            case 'Mulher Plus Size': visualTypeString = ', sendo usado por uma mulher plus size'; break;
+            case 'Homem': visualTypeString = ', sendo usado por um homem'; break;
+            case 'Homem Plus Size': visualTypeString = ', sendo usado por um homem plus size'; break;
+            case 'Criança': visualTypeString = ', sendo usado por uma criança'; break;
+            case 'Apenas o produto':
+            default:
+                visualTypeString = ', mostrando apenas o produto'; break;
+        }
+
+        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}${visualTypeString}`;
 
         try {
             const url = await generateMockupImage(finalPrompt, logoImage, referenceImage ?? undefined);
@@ -140,6 +154,16 @@ const BadgeAndUniformGeneratorPage: React.FC = () => {
                             onChange={handleChange} 
                             onAIAssist={() => handleAIAssist('scene', 'Cena / Ambiente')}
                             isAILoading={aiLoadingFields.scene}
+                        />
+                        <FormField
+                            name="visualType"
+                            label="Tipo de Visual"
+                            icon="fa-user"
+                            iconColor="text-slate-500"
+                            type="select"
+                            value={visualType}
+                            onChange={(e) => setVisualType(e.target.value)}
+                            options={['Apenas o produto', 'Mulher', 'Mulher Plus Size', 'Homem', 'Homem Plus Size', 'Criança']}
                         />
 
                         <ImageBrandingOptions

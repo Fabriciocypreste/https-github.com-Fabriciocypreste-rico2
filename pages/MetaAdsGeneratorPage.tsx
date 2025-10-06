@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { generateMetaAds, generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
-// FIX: Changed import to a relative path.
-import { AdVariation } from '../types';
+import { AdVariation, ImageUpload } from '../types';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -18,6 +17,7 @@ const MetaAdsGeneratorPage: React.FC = () => {
         tone: 'Profissional',
         cta: 'Saber Mais',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [errors, setErrors] = useState<Partial<Record<keyof typeof formData, string>>>({});
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
@@ -56,13 +56,12 @@ const MetaAdsGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para uma campanha de Meta Ads com o objetivo de "${formData.objective}"`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
             if (errors[fieldName]) {
                 setErrors(prev => ({ ...prev, [fieldName]: undefined }));
             }
         } catch (err) {
-            // FIX: Explicitly cast fieldName to a string to prevent implicit conversion errors.
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -86,7 +85,7 @@ const MetaAdsGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, undefined, logoImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -127,17 +126,7 @@ const MetaAdsGeneratorPage: React.FC = () => {
                 cta: formData.cta,
             }, referenceImage ?? undefined);
             
-            const variationsWithImages = await Promise.all(results.map(async (ad: AdVariation) => {
-                try {
-                    const imageUrl = await generateImage(ad.image_prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined);
-                    return { ...ad, imageUrl };
-                } catch (imgErr) {
-                    console.error("Image generation failed for ad:", ad.headline, imgErr);
-                    return { ...ad, imageUrl: 'https://picsum.photos/512' }; 
-                }
-            }));
-            
-            setAdResults(variationsWithImages);
+            setAdResults(results); // The service now handles image generation internally
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro desconhecido.');
         } finally {
@@ -240,6 +229,16 @@ const MetaAdsGeneratorPage: React.FC = () => {
                         onChange={handleChange}
                         onBlur={handleBlur}
                         options={['Saber Mais', 'Comprar Agora', 'Registar', 'Contacte-nos']}
+                    />
+                     <FormField
+                        name="visualType"
+                        label="Tipo de Visual"
+                        icon="fa-user"
+                        iconColor="text-purple-500"
+                        type="select"
+                        value={visualType}
+                        onChange={(e) => setVisualType(e.target.value)}
+                        options={['Apenas o produto', 'Mulher', 'Mulher Plus Size', 'Homem', 'Homem Plus Size', 'Criança']}
                     />
 
                     <ImageBrandingOptions

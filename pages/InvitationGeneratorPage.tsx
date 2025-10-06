@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion, generateInvitationVariations } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -103,7 +104,7 @@ const InvitationGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const finalPrompt = `Crie um convite para um evento (formato 4:3). Tipo de evento: "${formData.eventType}". Estilo do convite: ${formData.style}. O convite é para: ${formData.eventName}. Apresentado por: ${formData.host}. Data: ${formData.date}. Hora: ${formData.time}. Local: ${formData.location}. O texto deve ser claro e integrado ao design.`;
-            const url = await generateImage(finalPrompt, '4:3', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(finalPrompt, '4:3', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o convite.');

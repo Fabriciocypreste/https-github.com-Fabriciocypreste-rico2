@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion, generateFlyerVariations } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 import VariationSuggestions from '../components/VariationSuggestions';
@@ -102,7 +103,7 @@ const PartyFlyerGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um design de flyer para uma festa (formato 9:16, vertical). Nome da Festa: "${formData.eventName}". Tema: ${formData.theme}. Data: ${formData.date}. Local: ${formData.location}. Atrações: ${formData.attractions}. O design deve ser ${formData.style}.`;
-            const url = await generateImage(prompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '9:16', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o flyer.');

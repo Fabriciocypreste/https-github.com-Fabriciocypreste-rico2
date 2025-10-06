@@ -1,15 +1,16 @@
-import React, { useState, useRef, lazy, Suspense } from 'react';
-import { Page } from '../types';
+import React, { useState, useRef, lazy, Suspense, useEffect } from 'react';
+import { Page, User } from '../types';
+import * as authService from '../services/authService';
 
 // Lazy load tab content components for better performance
 const MyContentPage = lazy(() => import('./MyContentPage'));
 const BrandKitPage = lazy(() => import('./BrandKitPage'));
 
-// Update the UserPageTab type to remove the 'team' tab
-type UserPageTab = 'content' | 'kit' | 'subscription' | 'history';
+type UserPageTab = 'content' | 'kit' | 'subscription' | 'history' | 'logout';
 
 interface UserPageProps {
     onNavigate: (page: string) => void;
+    onLogout: () => void;
 }
 
 const PhotoUploadModal: React.FC<{
@@ -115,17 +116,23 @@ const HistorySection = () => {
 };
 
 
-const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
+const UserPage: React.FC<UserPageProps> = ({ onNavigate, onLogout }) => {
     const [activeTab, setActiveTab] = useState<UserPageTab>('content');
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
     
     const [avatarUrl, setAvatarUrl] = useState(
         `https://i.pravatar.cc/150?u=default`
     );
     const [showPhotoModal, setShowPhotoModal] = useState(false);
-
-    const userName = 'Utilizador';
-    const userEmail = 'seu@email.com';
     
+    useEffect(() => {
+        const user = authService.getCurrentUser();
+        setCurrentUser(user);
+        if (user) {
+            setAvatarUrl(`https://i.pravatar.cc/150?u=${user.email}`);
+        }
+    }, []);
+
     const TABS = [
         { id: 'content', label: 'Meu Conteúdo', icon: 'fa-folder' },
         { id: 'kit', label: 'Kit de Marca', icon: 'fa-swatchbook' },
@@ -149,12 +156,14 @@ const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
     };
 
     const handleSavePhoto = (newAvatarDataUrl: string) => {
-        // In a real app, you would upload this to storage and update a user profile.
-        // For this demo, we just update the local state.
         setAvatarUrl(newAvatarDataUrl);
         setShowPhotoModal(false);
     };
     
+    if (!currentUser) {
+        return <div className="p-8 text-center">A carregar dados do utilizador...</div>;
+    }
+
     return (
         <section id="user-page" className="space-y-8">
              {showPhotoModal && (
@@ -175,10 +184,13 @@ const UserPage: React.FC<UserPageProps> = ({ onNavigate }) => {
                         <i className="fas fa-camera text-white text-2xl icon-interactive"></i>
                     </div>
                 </div>
-                <div className="text-center sm:text-left">
-                    <h2 className="text-3xl font-bold text-[var(--text-headings)]">{userName}</h2>
-                    <p className="text-[var(--text-secondary)]">{userEmail}</p>
+                <div className="text-center sm:text-left flex-grow">
+                    <h2 className="text-3xl font-bold text-[var(--text-headings)]">Minha Conta</h2>
+                    <p className="text-[var(--text-secondary)]">{currentUser.email}</p>
                 </div>
+                <button onClick={onLogout} className="btn-secondary !text-red-500 border-red-500/50 hover:!border-red-500 hover:!bg-red-500/10">
+                    <i className="fas fa-sign-out-alt mr-2"></i>Sair
+                </button>
             </div>
 
             {/* Main Layout */}

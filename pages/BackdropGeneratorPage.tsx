@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import BackButton from '../components/BackButton';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -33,7 +34,7 @@ const BackdropGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -47,14 +48,15 @@ const BackdropGeneratorPage: React.FC = () => {
         const schema = {
             type: Type.OBJECT,
             properties: {
+                type: { type: Type.STRING },
                 theme: { type: Type.STRING },
                 mainElements: { type: Type.STRING },
                 colors: { type: Type.STRING },
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
-            setFormData(prev => ({...prev, ...exampleData, type: 'Totem de sinalização'}));
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
+            setFormData(exampleData);
         } catch (err) {
             console.error(err);
             setError("Não foi possível gerar um exemplo.");
@@ -69,9 +71,8 @@ const BackdropGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
         try {
-            const aspectRatio = formData.type === 'Totem de sinalização' ? '9:16' : '16:9';
-            const prompt = `Crie um design para um ${formData.type} com o tema "${formData.theme}". Os elementos principais são: ${formData.mainElements}. As cores predominantes são ${formData.colors}. O design deve ser profissional e de alta resolução.`;
-            const url = await generateImage(prompt, aspectRatio, referenceImage ?? undefined, logoImage ?? undefined);
+            const prompt = `Crie um design de ${formData.type} para ${formData.theme}. Os elementos principais são: "${formData.mainElements}". As cores predominantes são ${formData.colors}. O design deve ser profissional e de alta resolução, adequado para impressão em grande formato.`;
+            const url = await generateImage(prompt, '16:9', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o design.');
@@ -92,15 +93,15 @@ const BackdropGeneratorPage: React.FC = () => {
                 a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
             } else if (action === 'share' && navigator.share) {
                 const file = new File([blob], fileName, { type: 'image/jpeg' });
-                await navigator.share({ title: 'Design Gerado com Publixy', files: [file] });
+                await navigator.share({ title: 'Backdrop Gerado com Publixy', files: [file] });
             } else { alert('A partilha não é suportada neste navegador.'); }
         } catch (error) { console.error(`Erro ao ${action} a imagem:`, error); }
     };
 
     const tutorialSteps = [
-        { icon: 'fa-person-booth', title: 'Defina o Formato', description: 'Escolha se deseja um backdrop para eventos ou um totem de sinalização.' },
-        { icon: 'fa-palette', title: 'Descreva o Design', description: 'Detalhe o tema, elementos principais (como logótipos) e as cores desejadas.' },
-        { icon: 'fa-download', title: 'Gere e Baixe', description: 'Clique para gerar o design e baixe a imagem de alta resolução.' }
+        { icon: 'fa-pencil-alt', title: 'Defina o Produto', description: 'Escolha entre backdrop ou totem e descreva o tema do evento.' },
+        { icon: 'fa-palette', title: 'Descreva o Estilo', description: 'Detalhe os elementos visuais e as cores que devem compor o design.' },
+        { icon: 'fa-download', title: 'Gere e Baixe', description: 'Clique para gerar e baixe o design pronto para impressão.' }
     ];
 
     return (
@@ -109,73 +110,75 @@ const BackdropGeneratorPage: React.FC = () => {
             <section className="space-y-12">
                 <div className="text-center">
                     <h2 className="text-4xl font-bold text-[var(--text-headings)]">Gerador de Backdrops e Totens</h2>
-                    <p className="mt-4 text-[var(--text-secondary)]">Crie designs de grande impacto para os seus eventos e espaços.</p>
+                    <p className="mt-4 text-[var(--text-secondary)]">Crie designs de grande impacto para seus eventos e espaços.</p>
                 </div>
 
                 <HowToUse steps={tutorialSteps} title="Como Criar seu Design" />
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                     <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-indigo-500 space-y-6">
-                        <FormField
-                            name="type"
-                            label="Tipo"
-                            icon="fa-ruler-combined"
-                            iconColor="text-indigo-500"
+                        <FormField 
+                            name="type" 
+                            label="Tipo de Produto" 
+                            icon="fa-person-booth"
+                            iconColor="text-indigo-500" 
                             type="select"
-                            value={formData.type}
+                            value={formData.type} 
                             onChange={handleChange}
-                            options={['Backdrop para evento', 'Totem de sinalização']}
+                            options={['Backdrop para evento', 'Totem de boas-vindas', 'Painel de parede']}
                         />
-                         <FormField
-                            name="theme"
-                            label="Tema do Evento/Espaço"
-                            icon="fa-calendar-check"
-                            iconColor="text-indigo-500"
-                            value={formData.theme}
+                        <FormField 
+                            name="theme" 
+                            label="Tema / Evento" 
+                            icon="fa-calendar-star"
+                            iconColor="text-indigo-500" 
+                            value={formData.theme} 
                             onChange={handleChange}
-                            onAIAssist={() => handleAIAssist('theme', 'Tema')}
+                            onAIAssist={() => handleAIAssist('theme', 'Tema / Evento')}
                             isAILoading={aiLoadingFields.theme}
                         />
-                         <FormField
-                            name="mainElements"
-                            label="Elementos Principais"
+                        <FormField 
+                            name="mainElements" 
+                            label="Elementos Principais" 
                             icon="fa-star"
-                            iconColor="text-indigo-500"
-                            value={formData.mainElements}
-                            onChange={handleChange}
+                            iconColor="text-indigo-500" 
+                            type="textarea"
+                            rows={3}
+                            value={formData.mainElements} 
+                            onChange={handleChange} 
                             onAIAssist={() => handleAIAssist('mainElements', 'Elementos Principais')}
                             isAILoading={aiLoadingFields.mainElements}
                         />
-                         <FormField
-                            name="colors"
-                            label="Cores Predominantes"
-                            icon="fa-palette"
-                            iconColor="text-indigo-500"
-                            value={formData.colors}
-                            onChange={handleChange}
-                            onAIAssist={() => handleAIAssist('colors', 'Cores')}
+                        <FormField 
+                            name="colors" 
+                            label="Cores Predominantes" 
+                            icon="fa-swatchbook"
+                            iconColor="text-indigo-500" 
+                            value={formData.colors} 
+                            onChange={handleChange} 
+                            onAIAssist={() => handleAIAssist('colors', 'Cores Predominantes')}
                             isAILoading={aiLoadingFields.colors}
                         />
-
+                        
                         <ImageBrandingOptions
                             onReferenceImageChange={setReferenceImage}
                             onLogoImageChange={setLogoImage}
                         />
 
-                        <FormButtonGroup
-                            onFillExample={handleFillExample}
-                            isExampleLoading={exampleLoading}
-                            isSubmitting={isLoading}
-                            submitText="Gerar Design"
-                            submitIcon="fa-magic-wand-sparkles"
+                        <FormButtonGroup 
+                            onFillExample={handleFillExample} 
+                            isExampleLoading={exampleLoading} 
+                            isSubmitting={isLoading} 
+                            submitText="Gerar Design" 
+                            submitIcon="fa-magic-wand-sparkles" 
                         />
                     </form>
                     <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
-                        {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design</div></div>}
+                        {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar design...</div></div>}
                         {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
                         {imageUrl ? (
                             <>
-                                <img src={imageUrl} alt="Design gerado" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
+                                <img src={imageUrl} alt="Design de backdrop gerado" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
                                 <div className="flex items-center space-x-2 mt-4">
                                     <button onClick={() => handleAction('save')} className="btn-secondary text-sm">Salvar</button>
                                     <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm">Partilhar</button>
@@ -184,7 +187,7 @@ const BackdropGeneratorPage: React.FC = () => {
                         ) : ( !isLoading && !error &&
                             <div className="text-center text-gray-500 dark:text-gray-400">
                                <i className="fas fa-person-booth fa-3x mb-4"></i>
-                               <p>O seu backdrop ou totem aparecerá aqui.</p>
+                               <p>O seu design de backdrop ou totem aparecerá aqui.</p>
                             </div>
                         )}
                     </div>

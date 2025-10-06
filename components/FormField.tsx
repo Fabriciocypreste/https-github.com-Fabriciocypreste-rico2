@@ -19,6 +19,7 @@ interface FormFieldProps {
     rows?: number;
     min?: number;
     max?: number;
+    helpText?: string;
 }
 
 const FormField: React.FC<FormFieldProps> = ({
@@ -37,7 +38,8 @@ const FormField: React.FC<FormFieldProps> = ({
     options,
     rows,
     min,
-    max
+    max,
+    helpText,
 }) => {
     const inputClasses = `w-full form-input p-3 text-base ${onAIAssist ? 'rounded-r-none' : ''} ${error ? 'form-input--invalid' : ''}`;
     const textareaClasses = `w-full form-textarea p-3 text-base ${onAIAssist ? 'rounded-r-none' : ''} ${error ? 'form-textarea--invalid' : ''}`;
@@ -128,6 +130,7 @@ const FormField: React.FC<FormFieldProps> = ({
                     <AIAssistButton onClick={onAIAssist} isLoading={isAILoading || false} />
                 )}
             </div>
+            {helpText && !error && <p className="text-xs text-slate-500 mt-1">{helpText}</p>}
             {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
         </div>
     );

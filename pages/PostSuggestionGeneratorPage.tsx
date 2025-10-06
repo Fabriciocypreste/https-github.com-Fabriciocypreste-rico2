@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { generatePostSuggestions, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 // FIX: Changed import to a relative path.
-import { PostSuggestion } from '../types';
+import { PostSuggestion, ImageUpload } from '../types';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -16,13 +16,14 @@ const PostSuggestionGeneratorPage: React.FC = () => {
     const [suggestions, setSuggestions] = useState<PostSuggestion[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [isAiLoading, setIsAiLoading] = useState(false);
 
     const handleAIAssist = async () => {
         setIsAiLoading(true);
         try {
             const suggestionPrompt = `Gere uma ideia criativa de assunto para uma série de posts em redes sociais. Seja conciso e inspirador.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setSubject(suggestion.trim().replace(/^"|"$/g, ''));
         } catch (err) {
             console.error(`AI assist failed for subject:`, err);
@@ -42,7 +43,7 @@ const PostSuggestionGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, undefined, logoImage ?? undefined);
             setSubject(exampleData.subject);
         } catch (err) {
             console.error(err);
@@ -114,8 +115,7 @@ const PostSuggestionGeneratorPage: React.FC = () => {
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
-                        onLogoImageChange={() => {}}
-                        hideLogo={true}
+                        onLogoImageChange={setLogoImage}
                     />
                     
                     <FormButtonGroup

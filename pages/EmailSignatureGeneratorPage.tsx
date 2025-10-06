@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { generateEmailSignatureHtml, generateFormExample } from '../services/geminiService';
+import { generateEmailSignatureHtml, generateFormExample, findLogoUrl } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
+import AIAssistButton from '../components/AIAssistButton';
 
 const EmailSignatureGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -22,7 +23,26 @@ const EmailSignatureGeneratorPage: React.FC = () => {
     const [exampleLoading, setExampleLoading] = useState(false);
     const [htmlResult, setHtmlResult] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
+    const handleAIAssist = async (fieldName: keyof typeof formData) => {
+        if (fieldName === 'logoUrl' && !formData.company) {
+            alert("Por favor, preencha o nome da empresa primeiro.");
+            return;
+        }
+        setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
+        try {
+            if (fieldName === 'logoUrl') {
+                const url = await findLogoUrl(formData.company);
+                setFormData(prev => ({ ...prev, logoUrl: url }));
+            }
+        } catch (err: any) {
+            setError(err.message || 'Falha ao gerar sugestão.');
+        } finally {
+            setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
+    };
+    
     const validateField = (name: keyof typeof formData, value: string): string => {
         if ((name === 'name' || name === 'email') && !value.trim()) {
             return 'Este campo é obrigatório.';
@@ -72,7 +92,7 @@ const EmailSignatureGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, undefined, formData.company);
             setFormData(prev => ({...prev, ...exampleData}));
         } catch (err) {
             console.error(err);
@@ -169,12 +189,15 @@ const EmailSignatureGeneratorPage: React.FC = () => {
                     </div>
                      <div className="space-y-1">
                         <label htmlFor="logoUrl" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]"><i className="fas fa-image w-6 text-center text-lg mr-2 text-gray-500"></i>URL do Logótipo (Opcional)</label>
-                        <input type="url" id="logoUrl" name="logoUrl" value={formData.logoUrl} onChange={handleChange} onBlur={handleBlur} className={`w-full form-input p-3 ${errors.logoUrl ? 'form-input--invalid' : ''}`} />
+                        <div className="flex">
+                            <input type="url" id="logoUrl" name="logoUrl" value={formData.logoUrl} onChange={handleChange} onBlur={handleBlur} className={`w-full form-input p-3 rounded-r-none ${errors.logoUrl ? 'form-input--invalid' : ''}`} />
+                            <AIAssistButton onClick={() => handleAIAssist('logoUrl')} isLoading={aiLoadingFields.logoUrl || false} />
+                        </div>
                         {errors.logoUrl && <p className="text-red-500 text-xs mt-1">{errors.logoUrl}</p>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-4 !mt-8">
                         <button type="button" onClick={handleFillExample} className="w-full btn-secondary flex-1" disabled={exampleLoading || isLoading}>
-                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-lightbulb mr-2"></i>Preencher Exemplo</>}
+                            {exampleLoading ? <span className="loading-dots">A Ajudar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Preencher com IA</>}
                         </button>
                         <button type="submit" className="w-full btn-primary flex-1" disabled={isLoading}>
                             {isLoading ? <span className="loading-dots">A Gerar</span> : <><i className="fas fa-magic-wand-sparkles mr-2"></i>Gerar Assinatura</>}

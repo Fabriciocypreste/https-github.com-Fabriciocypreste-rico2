@@ -1,8 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { generateStorybookPages, generateImage, generateFormExample } from '../../services/geminiService';
-import HowToUse from '../../components/HowToUse';
-import { StorybookPage } from '../../types';
-import { ImageUpload } from '../components/ImageBrandingOptions';
+import { generateStorybookPages, generateImage, generateFormExample } from '../services/geminiService';
+import HowToUse from '../components/HowToUse';
+import { StorybookPage, ImageUpload } from '../types';
 import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 
@@ -56,7 +55,7 @@ const StorybookGeneratorPage: React.FC = () => {
         setPages(currentPages => currentPages.map((p, i) => i === index ? { ...p, isGenerating: true } : p));
         
         try {
-            const imageUrl = await generateImage(pageToUpdate.image_prompt, '4:3', referenceImage ?? undefined);
+            const imageUrl = await generateImage(pageToUpdate.image_prompt, '4:3', referenceImage ? [referenceImage] : undefined);
             setPages(currentPages => currentPages.map((p, i) => i === index ? { ...p, imageUrl, isGenerating: false } : p));
         } catch (err) {
             console.error(`Error generating image for page ${index}:`, err);

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+import React, { useState, useEffect } from 'react';
+import { generateImage, generateFormExample, generateTextSuggestion, urlToImageUpload, findLogoUrl, findReferenceImageUrl } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import BackButton from '../components/BackButton';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -22,6 +23,63 @@ const BusinessCardGeneratorPage: React.FC = () => {
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const [logoUrl, setLogoUrl] = useState('');
+    const [isLogoUrlLoading, setIsLogoUrlLoading] = useState(false);
+    const [referenceImageUrl, setReferenceImageUrl] = useState('');
+    const [isReferenceImageUrlLoading, setIsReferenceImageUrlLoading] = useState(false);
+
+    useEffect(() => {
+        const convertUrl = async () => {
+            if (logoUrl && /^https?:\/\//.test(logoUrl)) {
+                const imageUpload = await urlToImageUpload(logoUrl);
+                setLogoImage(imageUpload);
+            } else {
+                setLogoImage(null);
+            }
+        };
+        convertUrl();
+    }, [logoUrl]);
+
+    useEffect(() => {
+        const convertUrl = async () => {
+            if (referenceImageUrl && /^https?:\/\//.test(referenceImageUrl)) {
+                const imageUpload = await urlToImageUpload(referenceImageUrl);
+                setReferenceImage(imageUpload);
+            } else {
+                setReferenceImage(null);
+            }
+        };
+        convertUrl();
+    }, [referenceImageUrl]);
+
+    const handleAILogoUrl = async () => {
+        if (!formData.company) {
+            setError("Por favor, preencha o nome da empresa primeiro.");
+            return;
+        }
+        setIsLogoUrlLoading(true);
+        try {
+            const url = await findLogoUrl(formData.company);
+            setLogoUrl(url);
+        } catch (err: any) {
+            setError(err.message || "Não foi possível encontrar um logótipo para esta marca.");
+        } finally {
+            setIsLogoUrlLoading(false);
+        }
+    };
+
+    const handleAIReferenceUrl = async () => {
+        const prompt = formData.style || 'cartão de visita profissional';
+        setIsReferenceImageUrlLoading(true);
+        try {
+            const url = await findReferenceImageUrl(`Para um cartão de visita com o estilo ${prompt}`);
+            setReferenceImageUrl(url);
+        } catch (err: any) {
+            setError(err.message || "Não foi possível encontrar uma imagem de referência.");
+        } finally {
+            setIsReferenceImageUrlLoading(false);
+        }
+    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -32,9 +90,9 @@ const BusinessCardGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para um cartão de visita para ${formData.name}, ${formData.title}`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -57,7 +115,7 @@ const BusinessCardGeneratorPage: React.FC = () => {
             required: ["name", "title", "company", "contactInfo", "style"]
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, formData.company, logoImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -74,7 +132,7 @@ const BusinessCardGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie o design de um cartão de visita (formato paisagem). Nome: "${formData.name}". Cargo: ${formData.title}. Empresa: ${formData.company}. Contactos: ${formData.contactInfo}. O design deve ser profissional, elegante e refletir o estilo ${formData.style}.`;
-            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '16:9', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o cartão de visita.');
@@ -175,6 +233,8 @@ const BusinessCardGeneratorPage: React.FC = () => {
                         <ImageBrandingOptions
                             onReferenceImageChange={setReferenceImage}
                             onLogoImageChange={setLogoImage}
+                            brandNameForLogo={formData.company}
+                            styleForReference={formData.style}
                         />
 
                         <FormButtonGroup

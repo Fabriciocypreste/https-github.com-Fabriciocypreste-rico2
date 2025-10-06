@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { generateLogoImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+import React, { useState, useEffect } from 'react';
+import { generateLogoImage, generateFormExample, generateTextSuggestion, urlToImageUpload, findReferenceImageUrl } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -20,24 +21,48 @@ const LogoGeneratorPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const [referenceImageUrl, setReferenceImageUrl] = useState('');
+    const [isReferenceImageUrlLoading, setIsReferenceImageUrlLoading] = useState(false);
+
+    useEffect(() => {
+        const convertUrl = async () => {
+            if (referenceImageUrl && /^https?:\/\//.test(referenceImageUrl)) {
+                const imageUpload = await urlToImageUpload(referenceImageUrl);
+                setReferenceImage(imageUpload);
+            } else {
+                setReferenceImage(null);
+            }
+        };
+        convertUrl();
+    }, [referenceImageUrl]);
 
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
-    
     const handleAIAssist = async (fieldName: keyof typeof formData, fieldLabel: string) => {
         setAiLoadingFields(prev => ({ ...prev, [fieldName]: true }));
         try {
             const contextPrompt = `para uma logomarca para a empresa "${formData.companyName}" do ramo de "${formData.industry}"`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
         } catch (err) {
+            // FIX: Explicitly cast fieldName to string
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
             setAiLoadingFields(prev => ({ ...prev, [fieldName]: false }));
+        }
+    };
+    
+    const handleAIReferenceUrl = async () => {
+        const prompt = formData.industry || formData.style || 'logotipo de empresa';
+        setIsReferenceImageUrlLoading(true);
+        try {
+            const url = await findReferenceImageUrl(`inspiração de estilo para um logotipo sobre ${prompt}`);
+            setReferenceImageUrl(url);
+        } catch (err: any) {
+            setError(err.message || "Não foi possível encontrar uma imagem de referência.");
+        } finally {
+            setIsReferenceImageUrlLoading(false);
         }
     };
 
@@ -56,7 +81,7 @@ const LogoGeneratorPage: React.FC = () => {
             required: ["companyName", "industry", "style", "primaryColor", "icon"]
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, formData.companyName);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -79,6 +104,10 @@ const LogoGeneratorPage: React.FC = () => {
         } finally {
             setIsLoading(false);
         }
+    };
+    
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
     const handleAction = async (action: 'save' | 'share') => {
@@ -124,6 +153,17 @@ const LogoGeneratorPage: React.FC = () => {
                         onChange={handleChange}
                         onAIAssist={() => handleAIAssist('companyName', 'Nome da Empresa')}
                         isAILoading={aiLoadingFields.companyName}
+                    />
+                    <FormField
+                        name="referenceImageUrl"
+                        label="URL da Imagem de Referência (Opcional)"
+                        icon="fa-image"
+                        iconColor="text-blue-500"
+                        value={referenceImageUrl}
+                        onChange={(e) => setReferenceImageUrl(e.target.value)}
+                        placeholder="https://.../imagem-de-estilo.jpg"
+                        onAIAssist={handleAIReferenceUrl}
+                        isAILoading={isReferenceImageUrlLoading}
                     />
                     <FormField
                         name="industry"
@@ -173,9 +213,10 @@ const LogoGeneratorPage: React.FC = () => {
                     />
 
                     <ImageBrandingOptions
-                        onReferenceImageChange={setReferenceImage}
-                        onLogoImageChange={() => {}} // No-op
+                        onReferenceImageChange={() => {}}
+                        onLogoImageChange={() => {}}
                         hideLogo={true}
+                        hideReferenceImage={true}
                     />
 
                     <FormButtonGroup

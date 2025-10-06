@@ -4,7 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Publixy AI Studio</title>
-
+    
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://aistudiocdn.com/react@^19.2.0",
+        "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+        "react/": "https://aistudiocdn.com/react@^19.2.0/",
+        "@google/genai": "https://aistudiocdn.com/@google/genai@^1.22.0",
+        "marked": "https://aistudiocdn.com/marked@^16.3.0"
+      }
+    }
+    </script>
+    
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -36,32 +48,6 @@
         }
         
         :root {
-            --bg-primary: #F0F2F5; /* Soft gray for page background */
-            --bg-secondary: #FFFFFF; /* White for secondary backgrounds like pricing cards */
-            --bg-tertiary: #F8F9FA; /* Off-white for elements like badges */
-            --text-primary: #374151; /* gray-700 */
-            --text-secondary: #6b7280; /* gray-500 */
-            --text-headings: #111827; /* gray-900 */
-            --border-primary: #e5e7eb; /* gray-200 */
-            --border-secondary: #d1d5db; /* gray-300 */
-            --form-bg: #ffffff;
-            --form-border: #d1d5db;
-            --form-focus-border: #8b5cf6; /* purple-500 */
-            --form-focus-shadow: rgba(139, 92, 246, 0.2);
-            --btn-secondary-bg: transparent;
-            --btn-secondary-text: #8b5cf6;
-            --btn-secondary-border: #d1d5db;
-            --btn-secondary-hover-bg: #f5f3ff; /* purple-50 */
-            --btn-secondary-hover-border: #8b5cf6;
-            --aurora-bg: radial-gradient(circle at top, rgba(219, 234, 254, 0.6), transparent 50%); /* Subtle blueish glow */
-            --bg-grid-color: rgba(0, 0, 0, 0.04);
-            --navbar-bg-scrolled: rgba(255, 255, 255, 0.85); /* White scrolled bg */
-            --navbar-border-scrolled: var(--border-primary);
-            --navbar-text-scrolled: var(--text-headings);
-            --card-bg: #FFFFFF; /* White card background for light theme */
-        }
-
-        .dark {
             --bg-primary: #0D0924;
             --bg-secondary: #1A1F45;
             --bg-tertiary: #242955;
@@ -88,7 +74,11 @@
 
         /* Base styles */
         body {
-            background-color: var(--bg-primary);
+            background-image: linear-gradient(to bottom, #0a1440, #1e63c7, #c15dff);
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-size: cover;
+            background-position: center center;
             color: var(--text-primary);
             font-family: 'Inter', sans-serif;
             scroll-behavior: smooth;
@@ -191,7 +181,7 @@
         .btn-main {
             background-image: linear-gradient(to right, #8b5cf6, #c026d3);
             color: white;
-            padding: 15px 35px;
+            padding: 8px 30px;
             border-radius: 4px;
             font-weight: 700;
             text-transform: uppercase;
@@ -483,23 +473,6 @@
             display: none !important;
         }
         
-        /* Custom Search Input Style */
-        .search-input-main {
-            background-color: #9934FF;
-            border-color: transparent;
-            color: white;
-            font-weight: 500;
-        }
-        .search-input-main::placeholder {
-            color: rgba(255, 255, 255, 0.7);
-        }
-        .search-input-main:focus {
-            background-color: #8A2BE2; /* A slightly darker purple on focus */
-            border-color: #c084fc; /* light purple */
-            box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.4);
-            color: white;
-        }
-        
         /* Editor-specific Styles */
         .editor-canvas-container {
             background-color: var(--bg-tertiary);
@@ -624,7 +597,7 @@
             content: '';
             position: absolute;
             width: 0;
-            height: 2px;
+            height: 1px;
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
@@ -642,11 +615,11 @@
             top: 100%;
             left: 50%;
             transform: translateX(-50%);
-            margin-top: 0.75rem; /* 12px */
+            margin-top: -0.1cm;
             min-width: 16rem; /* 256px */
-            background: #0D0924;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            background: rgba(13, 9, 36, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 0.5rem;
             box-shadow: 0 10px 30px rgba(0,0,0,0.3);
@@ -701,6 +674,39 @@
                 opacity: 1;
                 transform: translateX(-50%) translateY(0) scale(1);
             }
+        }
+        
+        /* Mega Menu Styles */
+        .mega-menu {
+          position: fixed;
+          top: 80px;
+          left: 0;
+          transform: scale(0.95);
+          margin-top: -0.1cm;
+          background-image: linear-gradient(to bottom, #0b0c20, #2b1055);
+          border-radius: 1rem; /* rounded-2xl */
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          padding: 1.5rem; /* p-6 */
+          z-index: 50;
+          opacity: 0;
+          visibility: hidden;
+          transition: opacity 0.3s ease-out, transform 0.3s ease-out, visibility 0.3s;
+          pointer-events: none;
+        }
+        
+        .mega-menu-glass {
+          background-image: none;
+          background: rgba(13, 9, 36, 0.8);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .mega-menu-icon-colorful {
+          background-image: linear-gradient(45deg, #a78bfa, #f472b6, #fbbf24);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
         }
 
         /* Mobile Menu Styles */
@@ -797,13 +803,15 @@
             position: relative;
             width: 100%;
             height: 470px;
-            margin-top: 92px;
+            margin-top: 80px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-end;
             overflow: hidden;
             color: white;
             background-color: #0d0924;
+            padding-right: 8%;
+            box-sizing: border-box;
         }
 
         .banner-video {
@@ -816,29 +824,18 @@
             height: auto;
             z-index: 0;
             transform: translateX(-50%) translateY(-50%);
-            background-size: cover;
-            object-fit: contain;
-        }
-
-        .banner-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(13, 9, 36, 0.85);
-            z-index: 1;
+            pointer-events: none;
         }
 
         /* New Slogan/Hero Text Styles */
         .banner-content {
           z-index: 2;
-          max-width: 900px;
+          max-width: 700px;
           padding: 20px;
-          text-align: center;
+          text-align: right;
           display: flex;
           flex-direction: column;
-          align-items: center;
+          align-items: flex-end;
         }
         .pre-title {
             display: inline-block;
@@ -969,12 +966,13 @@
             justify-content: center;
             flex: 1;
             color: var(--text-secondary);
-            transition: color 0.2s, background-color 0.2s;
+            transition: color 0.2s, background-color 0.2s, border-color 0.2s;
             background: none;
             border: none;
             cursor: pointer;
             padding: 4px 0;
             font-size: 0.75rem; /* for the label */
+            border-top: 2px solid transparent;
         }
 
         .bottom-nav-item:hover {
@@ -984,7 +982,7 @@
 
         .bottom-nav-item.active {
             color: var(--form-focus-border);
-            border-top: 2px solid var(--form-focus-border);
+            border-top-color: var(--form-focus-border);
         }
 
         @media (max-width: 768px) {
@@ -1089,109 +1087,10 @@
         }
         a:active .icon-interactive,
         button:active .icon-interactive,
-        .group:active .icon-interactive {
-            transform: scale(1.1) rotate(4deg);
-            transition: transform 0.1s;
-        }
-
-        /* Special AI Assist Animation */
-        @keyframes assist-bounce-float {
-          0% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-4px) rotate(10deg); }
-          100% { transform: translateY(0px) rotate(0deg); }
-        }
-        .ai-assist-button:hover .fa-magic-wand-sparkles {
-            animation: assist-bounce-float 0.8s ease-in-out;
-        }
-
-        /* New Custom Select Styles */
-        .custom-select-panel {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            margin-top: 0.25rem;
-            width: 100%;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-secondary);
-            border-radius: 0.5rem;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-            padding: 0.5rem;
-            z-index: 50;
-            opacity: 0;
-            transform: translateY(-5px);
-            animation: dropdown-fade-in-form 0.2s ease-out forwards;
-        }
-
-        .dark .custom-select-panel {
-            background: #1A1F45;
-            border-color: #374151;
-        }
-
-        @keyframes dropdown-fade-in-form {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .custom-select-panel ul {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            max-height: 15rem;
-            overflow-y: auto;
-        }
-
-        .custom-select-panel ul::-webkit-scrollbar { width: 6px; }
-        .custom-select-panel ul::-webkit-scrollbar-thumb { background-color: var(--border-secondary); border-radius: 3px; }
-
-        .custom-select-panel ul li button {
-            display: flex;
-            align-items: center;
-            width: 100%;
-            text-align: left;
-            padding: 0.6rem 0.8rem;
-            font-size: 0.875rem;
-            border-radius: 0.375rem;
-            color: var(--text-primary);
-            transition: background-color 0.2s, color 0.2s;
-            white-space: nowrap;
-        }
-
-        .custom-select-panel ul li button:hover {
-            background-color: var(--bg-tertiary);
-            color: var(--text-headings);
-        }
-
-        .dark .custom-select-panel ul li button:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-            color: #fff;
-        }
-
-        .custom-select-panel ul li button[aria-selected="true"] {
-            background-color: #8b5cf6; /* purple-500 */
-            color: white;
-            font-weight: 600;
-        }
-        
     </style>
-<script type="importmap">
-{
-  "imports": {
-    "react": "https://aistudiocdn.com/react@^19.1.1",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
-    "react/": "https://aistudiocdn.com/react@^19.1.1/",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.21.0",
-    "@supabase/supabase-js": "https://aistudiocdn.com/@supabase/supabase-js@^2.58.0",
-    "marked": "https://aistudiocdn.com/marked@^13.0.2/lib/marked.esm.js"
-  }
-}
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
     <div id="root"></div>
+    <script type="module" src="index.tsx"></script>
 </body>
 </html>

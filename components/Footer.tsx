@@ -29,10 +29,10 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                         <img src="https://rmjconcept.com/logotipo.png" alt="Publixy Logo" className="h-8"/>
                         <p className="text-slate-400 text-sm">O Estúdio de IA Completo para criar, gerir e escalar o seu marketing, num só lugar.</p>
                         <div className="social-icons !justify-start">
-                            <a href="#" aria-label="Facebook"><i className="fab fa-facebook-f"></i></a>
-                            <a href="#" aria-label="Instagram"><i className="fab fa-instagram"></i></a>
-                            <a href="#" aria-label="YouTube"><i className="fab fa-youtube"></i></a>
-                            <a href="#" aria-label="LinkedIn"><i className="fab fa-linkedin-in"></i></a>
+                            <a href="https://www.facebook.com/publixy" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i className="fab fa-facebook-f"></i></a>
+                            <a href="https://www.instagram.com/publixy" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i className="fab fa-instagram"></i></a>
+                            <a href="https://www.youtube.com/publixy" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i className="fab fa-youtube"></i></a>
+                            <a href="https://www.linkedin.com/company/publixy" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i className="fab fa-linkedin-in"></i></a>
                         </div>
                     </div>
                     {/* Column 2: Ferramentas */}
@@ -51,8 +51,9 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                         <ul className="space-y-2">
                            <FooterLink page={Page.AboutUs} onNavigate={onNavigate}>Quem Somos</FooterLink>
                            <FooterLink page={Page.Community} onNavigate={onNavigate}>Comunidade</FooterLink>
-                           <FooterLink page={Page.Affiliates} onNavigate={onNavigate}>Afiliados</FooterLink>
+                           <FooterLink page={Page.Affiliates} onNavigate={onNavigate}>Dashboard de Afiliados</FooterLink>
                            <FooterLink page={Page.Contact} onNavigate={onNavigate}>Contato</FooterLink>
+                           <FooterLink page={Page.FAQ} onNavigate={onNavigate}>FAQ</FooterLink>
                         </ul>
                     </div>
                     {/* Column 4: Newsletter */}

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -32,7 +33,7 @@ const POSDisplayGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -53,7 +54,7 @@ const POSDisplayGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -70,7 +71,8 @@ const POSDisplayGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um design para um material de ponto de venda. O produto em destaque é ${formData.product}. O tipo de material é um ${formData.type}. O material faz parte da ${formData.campaign}. O estilo visual deve ser ${formData.style}. O design deve ser chamativo e focado na conversão.`;
-            const url = await generateImage(prompt, '3:4', referenceImage ?? undefined, logoImage ?? undefined);
+            // FIX: The `generateImage` function expects an array for reference images. Wrap `referenceImage` in an array if it exists.
+            const url = await generateImage(prompt, '3:4', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o display.');

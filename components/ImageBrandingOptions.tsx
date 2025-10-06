@@ -1,145 +1,248 @@
-import React, { useState, useEffect, useRef } from 'react';
-
-export interface ImageUpload {
-    base64: string;
-    mimeType: string;
-}
+import React, { useState, useRef } from 'react';
+import { ImageUpload } from '../types';
+import { urlToImageUpload, findLogoUrl, findReferenceImageUrl } from '../services/geminiService';
+import FormField from './FormField';
 
 interface ImageBrandingOptionsProps {
     onReferenceImageChange: (image: ImageUpload | null) => void;
     onLogoImageChange: (image: ImageUpload | null) => void;
     hideReferenceImage?: boolean;
     hideLogo?: boolean;
+    brandNameForLogo?: string;
+    styleForReference?: string;
 }
 
 const ImageBrandingOptions: React.FC<ImageBrandingOptionsProps> = ({ 
     onReferenceImageChange, 
     onLogoImageChange,
     hideReferenceImage = false,
-    hideLogo = false
+    hideLogo = false,
+    brandNameForLogo,
+    styleForReference,
 }) => {
+    const [referenceUrl, setReferenceUrl] = useState('');
+    const [logoUrl, setLogoUrl] = useState('');
     const [referencePreview, setReferencePreview] = useState<string | null>(null);
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
-    const [useBrandKitLogo, setUseBrandKitLogo] = useState(true);
-    const [brandKitLogo, setBrandKitLogo] = useState<ImageUpload | null>(null);
+    const [isLoading, setIsLoading] = useState({ reference: false, logo: false });
+    const [isAiUrlLoading, setIsAiUrlLoading] = useState({ reference: false, logo: false });
+    const [error, setError] = useState<{ reference: string | null, logo: string | null }>({ reference: null, logo: null });
 
-    const refInputRef = useRef<HTMLInputElement>(null);
-    const logoInputRef = useRef<HTMLInputElement>(null);
+    const referenceFileRef = useRef<HTMLInputElement>(null);
+    const logoFileRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
-        try {
-            const savedKit = localStorage.getItem('publixy-brand-kit');
-            if (savedKit) {
-                const kit = JSON.parse(savedKit);
-                if (kit.logo) {
-                    const match = kit.logo.match(/^data:(.*);base64,(.*)$/);
-                    if (match && match.length === 3) {
-                        const logoData = { mimeType: match[1], base64: match[2] };
-                        setBrandKitLogo(logoData);
-                        if (useBrandKitLogo) {
-                             setLogoPreview(kit.logo);
-                             onLogoImageChange(logoData);
-                        }
-                    }
-                }
-            }
-        } catch (error) {
-            console.error("Failed to load brand kit logo:", error);
-        }
-    }, [useBrandKitLogo, onLogoImageChange]);
-
-    const handleFileChange = (
-        e: React.ChangeEvent<HTMLInputElement>,
-        type: 'reference' | 'logo'
-    ) => {
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'reference' | 'logo') => {
         const file = e.target.files?.[0];
+        const setter = type === 'reference' ? onReferenceImageChange : onLogoImageChange;
+        const previewSetter = type === 'reference' ? setReferencePreview : setLogoPreview;
+        const urlSetter = type === 'reference' ? setReferenceUrl : setLogoUrl;
+        const errorSetter = (err: string | null) => setError(prev => ({ ...prev, [type]: err }));
+        const loadingSetter = (isLoading: boolean) => setIsLoading(prev => ({ ...prev, [type]: isLoading }));
+
         if (file) {
+            loadingSetter(true);
+            errorSetter(null);
             const reader = new FileReader();
             reader.onload = (event) => {
                 const result = event.target?.result as string;
-                const fileData = {
-                    base64: result.split(',')[1],
-                    mimeType: file.type,
-                };
-                if (type === 'reference') {
-                    setReferencePreview(result);
-                    onReferenceImageChange(fileData);
-                } else {
-                    setLogoPreview(result);
-                    onLogoImageChange(fileData);
-                    setUseBrandKitLogo(false);
-                }
+                setter({ base64: result.split(',')[1], mimeType: file.type });
+                previewSetter(result);
+                urlSetter('');
+                loadingSetter(false);
+            };
+            reader.onerror = () => {
+                errorSetter("Falha ao ler o ficheiro.");
+                loadingSetter(false);
             };
             reader.readAsDataURL(file);
         }
     };
+
+    const handleUrlChange = async (url: string, type: 'reference' | 'logo') => {
+        const urlSetter = type === 'reference' ? setReferenceUrl : setLogoUrl;
+        const setter = type === 'reference' ? onReferenceImageChange : onLogoImageChange;
+        const previewSetter = type === 'reference' ? setReferencePreview : setLogoPreview;
+        const loadingSetter = (isLoading: boolean) => setIsLoading(prev => ({ ...prev, [type]: isLoading }));
+        const errorSetter = (err: string | null) => setError(prev => ({ ...prev, [type]: err }));
+
+        urlSetter(url);
+
+        if (!url.trim() || !/^https?:\/\//.test(url.trim())) {
+            setter(null);
+            previewSetter(null);
+            errorSetter(null);
+            return;
+        }
+
+        loadingSetter(true);
+        errorSetter(null);
+        try {
+            const imageUploadData = await urlToImageUpload(url);
+            if (imageUploadData) {
+                setter(imageUploadData);
+                previewSetter(url);
+            }
+        } catch (err: any) {
+            setter(null);
+            previewSetter(null);
+            errorSetter(err.message || 'Erro ao carregar URL.');
+        } finally {
+            loadingSetter(false);
+        }
+    };
     
-    const removeImage = (type: 'reference' | 'logo') => {
-        if (type === 'reference') {
-            setReferencePreview(null);
-            onReferenceImageChange(null);
-            if (refInputRef.current) refInputRef.current.value = "";
-        } else {
-            setLogoPreview(null);
-            onLogoImageChange(null);
-            if (logoInputRef.current) logoInputRef.current.value = "";
+    const handleAILogoUrl = async () => {
+        if (!brandNameForLogo) {
+            setError(prev => ({ ...prev, logo: "Nome da empresa/marca não fornecido para a pesquisa." }));
+            return;
+        }
+        setIsAiUrlLoading(prev => ({ ...prev, logo: true }));
+        setError(prev => ({...prev, logo: null}));
+        try {
+            const url = await findLogoUrl(brandNameForLogo);
+            await handleUrlChange(url, 'logo');
+        } catch (err: any) {
+            setError(prev => ({ ...prev, logo: err.message || "Não foi possível encontrar um logótipo." }));
+        } finally {
+            setIsAiUrlLoading(prev => ({ ...prev, logo: false }));
         }
     };
 
-    const handleToggleBrandKit = () => {
-        const newUseState = !useBrandKitLogo;
-        setUseBrandKitLogo(newUseState);
-        if (newUseState && brandKitLogo) {
-            setLogoPreview(`data:${brandKitLogo.mimeType};base64,${brandKitLogo.base64}`);
-            onLogoImageChange(brandKitLogo);
-        } else {
-            removeImage('logo');
+    const handleAIReferenceUrl = async () => {
+        if (!styleForReference) {
+            setError(prev => ({ ...prev, reference: "Tema/estilo não fornecido para a pesquisa." }));
+            return;
         }
+        setIsAiUrlLoading(prev => ({ ...prev, reference: true }));
+        setError(prev => ({...prev, reference: null}));
+        try {
+            const url = await findReferenceImageUrl(`inspiração de estilo para ${styleForReference}`);
+            await handleUrlChange(url, 'reference');
+        } catch (err: any) {
+            setError(prev => ({ ...prev, reference: err.message || "Não foi possível encontrar uma imagem de referência." }));
+        } finally {
+            setIsAiUrlLoading(prev => ({ ...prev, reference: false }));
+        }
+    };
+
+
+    const handleRemove = (type: 'reference' | 'logo') => {
+        if (type === 'reference') {
+            onReferenceImageChange(null);
+            setReferencePreview(null);
+            setReferenceUrl('');
+            if (referenceFileRef.current) referenceFileRef.current.value = '';
+        } else {
+            onLogoImageChange(null);
+            setLogoPreview(null);
+            setLogoUrl('');
+            if (logoFileRef.current) logoFileRef.current.value = '';
+        }
+    };
+
+    const UploadSection: React.FC<{
+        type: 'reference' | 'logo';
+        title: string;
+        preview: string | null;
+        url: string;
+        onUrlChange: (newUrl: string) => void;
+        onUrlBlur: () => void;
+        onFileClick: () => void;
+        onRemove: () => void;
+        loading: boolean;
+        onAIAssist?: () => void;
+        isAILoading?: boolean;
+        errorText?: string | null;
+    }> = ({ type, title, preview, url, onUrlChange, onUrlBlur, onFileClick, onRemove, loading, onAIAssist, isAILoading, errorText }) => {
+        return (
+            <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
+                <label className="block text-sm font-medium text-[var(--text-secondary)]">{title}</label>
+                
+                {loading && (
+                    <div className="flex justify-center items-center h-24">
+                        <div className="spinner !w-8 !h-8" role="status"></div>
+                        <span className="ml-4 text-sm text-[var(--text-secondary)]">A processar imagem...</span>
+                    </div>
+                )}
+                
+                {!loading && preview && (
+                    <div className="relative group">
+                        <img src={preview} alt={`Pré-visualização de ${type}`} className={`w-full max-h-48 object-contain rounded-lg ${type === 'logo' ? 'bg-white dark:bg-slate-300 p-2' : ''}`} />
+                        <button type="button" onClick={onRemove} className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title={`Remover ${type}`}>&times;</button>
+                    </div>
+                )}
+                
+                {!loading && !preview && (
+                    <div className="space-y-3">
+                        <FormField 
+                            name={`${type}Url`}
+                            label=""
+                            icon={type === 'logo' ? 'fa-link' : 'fa-image'}
+                            iconColor="text-purple-500"
+                            value={url}
+                            onChange={(e) => onUrlChange(e.target.value)}
+                            onBlur={onUrlBlur}
+                            placeholder="Cole um URL..."
+                            onAIAssist={onAIAssist}
+                            isAILoading={isAILoading}
+                            error={errorText || undefined}
+                        />
+                        <div className="text-center text-xs text-slate-500">ou</div>
+                        <button
+                            type="button"
+                            onClick={onFileClick}
+                            className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30"
+                        >
+                            <i className="fas fa-upload"></i>
+                            Carregar do dispositivo
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
     };
 
     return (
-        <div className="space-y-4 pt-4">
+        <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-slate-700">
+             <h3 className="font-bold text-lg text-white mb-2">🖼️ Assets Visuais (Opcional)</h3>
             {!hideReferenceImage && (
-                <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700">
-                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Imagem de Referência (Opcional)</label>
-                    {!referencePreview ? (
-                        <div className="flex justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30" onClick={() => refInputRef.current?.click()}>
-                            <div className="text-center"><i className="fas fa-cloud-upload-alt text-2xl text-gray-400 dark:text-gray-500"></i><p className="text-xs text-gray-500 dark:text-gray-400">Clique para carregar</p></div>
-                        </div>
-                    ) : (
-                        <div className="relative group">
-                            <img src={referencePreview} alt="Pré-visualização da Referência" className="w-full max-h-48 object-contain rounded-lg" />
-                            <button onClick={() => removeImage('reference')} className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Remover imagem">&times;</button>
-                        </div>
-                    )}
-                    <input type="file" ref={refInputRef} accept="image/*" onChange={(e) => handleFileChange(e, 'reference')} className="hidden" />
-                </div>
+                <>
+                    <UploadSection 
+                        type="reference"
+                        title="Imagem de Referência de Estilo"
+                        preview={referencePreview}
+                        url={referenceUrl}
+                        onUrlChange={(url) => handleUrlChange(url, 'reference')}
+                        onUrlBlur={() => {}}
+                        onFileClick={() => referenceFileRef.current?.click()}
+                        onRemove={() => handleRemove('reference')}
+                        loading={isLoading.reference}
+                        onAIAssist={styleForReference ? handleAIReferenceUrl : undefined}
+                        isAILoading={isAiUrlLoading.reference}
+                        errorText={error.reference}
+                    />
+                    <input type="file" ref={referenceFileRef} onChange={(e) => handleFileChange(e, 'reference')} accept="image/*" className="hidden" />
+                </>
             )}
 
             {!hideLogo && (
-                 <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700">
-                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Logótipo da Marca (Opcional)</label>
-                    {brandKitLogo && (
-                         <div className="flex items-center justify-between bg-gray-100 dark:bg-black/30 p-2 rounded-md mb-2">
-                             <span className="text-xs font-medium text-[var(--text-primary)]">Usar logo do Kit de Marca</span>
-                             <label htmlFor="use-brand-kit-logo" className="relative inline-flex items-center cursor-pointer">
-                                 <input type="checkbox" id="use-brand-kit-logo" className="sr-only peer" checked={useBrandKitLogo} onChange={handleToggleBrandKit} />
-                                 <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-                             </label>
-                         </div>
-                    )}
-                    {!logoPreview ? (
-                        <div className="flex justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30" onClick={() => logoInputRef.current?.click()}>
-                            <div className="text-center"><i className="fas fa-cloud-upload-alt text-2xl text-gray-400 dark:text-gray-500"></i><p className="text-xs text-gray-500 dark:text-gray-400">Carregar logótipo</p></div>
-                        </div>
-                    ) : (
-                        <div className="relative group">
-                            <img src={logoPreview} alt="Pré-visualização do Logótipo" className="w-full max-h-48 object-contain rounded-lg bg-white dark:bg-slate-300 p-2" />
-                            <button onClick={() => removeImage('logo')} className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Remover logótipo">&times;</button>
-                        </div>
-                    )}
-                    <input type="file" ref={logoInputRef} accept="image/*" onChange={(e) => handleFileChange(e, 'logo')} className="hidden" />
-                 </div>
+                <>
+                    <UploadSection 
+                        type="logo"
+                        title="Logótipo da Marca"
+                        preview={logoPreview}
+                        url={logoUrl}
+                        onUrlChange={(url) => handleUrlChange(url, 'logo')}
+                        onUrlBlur={() => {}}
+                        onFileClick={() => logoFileRef.current?.click()}
+                        onRemove={() => handleRemove('logo')}
+                        loading={isLoading.logo}
+                        onAIAssist={brandNameForLogo ? handleAILogoUrl : undefined}
+                        isAILoading={isAiUrlLoading.logo}
+                        errorText={error.logo}
+                    />
+                    <input type="file" ref={logoFileRef} onChange={(e) => handleFileChange(e, 'logo')} accept="image/*" className="hidden" />
+                </>
             )}
         </div>
     );

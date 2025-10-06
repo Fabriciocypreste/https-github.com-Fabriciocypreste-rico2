@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import BackButton from '../components/BackButton';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -33,7 +34,7 @@ const BookCoverGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -54,7 +55,7 @@ const BookCoverGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -71,7 +72,7 @@ const BookCoverGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie uma capa de livro (formato vertical 3:4) para um livro do gênero ${formData.genre}. Título: "${formData.title}". Autor: "${formData.author}". A arte da capa deve ser: ${formData.style}. O design deve ser profissional, com tipografia adequada e atraente.`;
-            const url = await generateImage(prompt, '3:4', referenceImage ?? undefined, logoImage ?? undefined);
+            const url = await generateImage(prompt, '3:4', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a capa.');

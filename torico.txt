@@ -1,0 +1,172 @@
+Parte 1: O Briefing - A Alma do Seu Projeto
+O que é o Briefing e o que ele faz?
+O Briefing é o conjunto de todas as informações que você preenche no formulário. Pense nele como o DNA do seu projeto. Ele contém o nome da sua empresa, sua profissão, o estilo visual que você quer, a paleta de cores, os textos, as descrições de imagem, e todos os outros detalhes.
+A função dele é servir como a matéria-prima criativa para a Inteligência Artificial. A IA pega o "Prompt Mestre" (que são as instruções fixas de como criar um site) e usa os dados do seu Briefing para preencher e personalizar o projeto, transformando um modelo genérico em um plano de site único e exclusivo para o seu negócio.
+A Ordem e o Conteúdo do Briefing
+O Briefing é um objeto JSON que segue a mesma ordem lógica do formulário, garantindo que todas as informações sejam organizadas e fáceis para a IA entender. A estrutura é a seguinte:
+Identificação Principal:
+company_name: O nome da sua empresa.
+profession: O seu ramo de atividade (ex: Advogado, Restaurante).
+Estratégia e Estilo (Parâmetros do Prompt):
+product_type: O tipo de produto a ser gerado (ex: website).
+goal: O objetivo principal do site (ex: Gerar leads).
+target_audience: Para quem o site se destina (ex: Pequenas empresas).
+tone_of_voice: O tom da comunicação (ex: Profissional, Confiável).
+visual_style: A estética desejada (ex: Minimalista, Corporativo).
+Conteúdo Principal:
+about_us_text: O texto da seção "Quem Somos" ou "Sobre a Empresa", com a história, missão e valores.
+Identidade Visual (Detalhes da Marca e Design):
+logo_description: Descrição detalhada da sua logomarca.
+color_palette: A lista de cores (em HEX) que definem a identidade visual.
+image_descriptions: Descrições de como devem ser as fotos e imagens do site.
+office_description: (Específico para algumas profissões) Descrição do ambiente físico, como o escritório.
+Informações de Contato e Mídia:
+address, phone, email: Endereço, telefone e e-mail de contato.
+logo_url, office_photo_url: Links (URLs) para as imagens da logo e do escritório.
+social_links: URLs para as suas redes sociais (Facebook, Instagram, etc.).
+SEO (Otimização para Buscadores):
+seo: Contém meta_title e meta_description para o Google.
+Instruções Finais:
+extra_instructions: Qualquer detalhe ou pedido extra para a IA.
+Parte 2: Opções Disponíveis no Briefing
+Aqui estão todas as opções que você pode selecionar nos campos de "Tipo de Produto" e "Profissão".
+Tipos de Produto Disponíveis:
+website (site completo)
+landing page (página única de vendas/captura)
+logo (descrição para criação de logo)
+mascot (descrição para criação de mascote)
+video (roteiro e descrição para vídeo)
+music (diretrizes para criação de trilha sonora)
+post (conteúdo para post de rede social)
+ad (texto para anúncio)
+email (texto para campanha de e-mail marketing)
+report (estrutura para um relatório)
+content_calendar (calendário de conteúdo)
+Profissões / Tipos de Negócio Disponíveis:
+Advogado
+Médico
+Dentista
+Psicólogo
+Professor
+Escola
+Restaurante
+Loja Online
+Engenheiro
+Arquiteto
+Designer
+Mecânico
+Estética
+Clínica Veterinária
+Pet Shop
+Clínica de Fisioterapia
+Personal Trainer
+Academia
+Nutricionista
+Coach
+Imobiliária
+Corretor de Seguros
+Agência de Marketing
+Fotógrafo
+Músico
+Artista
+Consultor Financeiro
+Contador
+Escritório de RH
+TI/Software
+Startup de Tecnologia
+Construção
+Eletricista
+Encanador
+Marcenaria
+Serralheria
+Transporte
+Hotel
+Pousada
+Salão de Beleza
+Barbearia
+Parte 3: O Prompt Mestre Completo (PRD + CLEAR + JSON)
+Este é o motor da aplicação. É o conjunto de instruções fixas que ensina a IA a se comportar como uma arquiteta de sites profissional. Ele diz à IA COMO usar os dados do seu Briefing para construir o plano do site no formato exato que precisamos.
+Aqui está ele na íntegra:
+{
+  "prd": {
+    "version": "3.0",
+    "product_type": "website",
+    "objective": "Generate a complete multi-page static website for any business or profession, based on the user’s briefing.",
+    "description": "AI must create all pages of the site (Home, About, Services/Products, Testimonials, Contact) using the briefing data. Each page must include structured content, layout, CTAs, color and typography guidance, image descriptions, and mobile adaptation. Must also simulate an edit mode (Wix-style) using JavaScript.",
+    "technical_stack": ["HTML5", "Bootstrap 5", "CSS3", "JavaScript"],
+    "output_files": ["index.html", "sobre.html", "servicos.html", "contato.html", "style.css"],
+    "acceptance_criteria": [
+      "Generate full sitemap with all pages based on profession.",
+      "Each page must contain detailed layout, text, cards, and image descriptions.",
+      "Hero section must include 3 headline variations and slideshow.",
+      "All pages must include floating WhatsApp button and social links.",
+      "Inject JS function to toggle edit mode (contentEditable simulation).",
+      "Ensure mobile responsiveness with hamburger menu and bottom quick bar.",
+      "SEO metadata (title + description) must be auto-generated.",
+      "Return structured JSON output representing all content and layout."
+    ]
+  },
+  "clear": {
+    "context": "Universal Prompt for generating complete websites from structured briefings.",
+    "language": "Technical English (JSON structured format).",
+    "explicit": "Full pages, hero, sections, services, testimonials, contact, footer, SEO, and responsiveness.",
+    "action": "Using the briefing data (company, colors, services, goal, tone), generate all pages of the site as a JSON-structured blueprint ready for HTML export. Include edit mode simulation and WhatsApp integration.",
+    "result": "Full JSON model containing multi-page content ready to render into real HTML/CSS/JS files."
+  },
+  "final_output": {
+    "format": "JSON",
+    "includes": [
+      "Sitemap with all pages", "Hero with 3 slides", "About Us page",
+      "Services/Products page", "Testimonials carousel", "Contact page with form + map + WhatsApp",
+      "Footer + social icons", "Mobile layout", "JS edit mode toggle"
+    ],
+    "example": {
+      "company_name": "{{company_name}}", "profession": "{{profession}}",
+      "sitemap": ["Home", "About", "Services", "Testimonials", "Contact"],
+      "layout": {
+        "navbar": { "logo": "{{logo_description}}", "menu_items": ["Home", "About", "Services", "Testimonials", "Contact"], "mobile_menu": "Hamburger responsive menu with dropdown animation" },
+        "hero_section": {
+          "headline_variations": ["{{headline_1}}", "{{headline_2}}", "{{headline_3}}"],
+          "background_description": "Hero slideshow with 3 images related to {{profession}}, with gradient overlay and call-to-action button.",
+          "cta_buttons": ["{{primary_cta}}", "{{secondary_cta}}"],
+          "slides": [
+            {"image_description": "Professional scene of {{profession}} showcasing main service.", "text": "{{headline_1}}"},
+            {"image_description": "Team or client using {{product_or_service}}.", "text": "{{headline_2}}"}
+          ]
+        },
+        "about_page": { "title": "About {{company_name}}", "text": "{{about_us_text}}", "image_description": "High-quality photo representing {{profession}} or workspace.", "layout": "Two-column (text left, image right)" },
+        "services_page": {
+          "title": "Our Services", "intro": "Discover how {{company_name}} helps you achieve {{goal}}.",
+          "cards": [
+            {"title": "{{service_1_name}}", "text": "{{service_1_description}}", "icon": "briefcase"},
+            {"title": "{{service_2_name}}", "text": "{{service_2_description}}", "icon": "star"},
+            {"title": "{{service_3_name}}", "text": "{{service_3_description}}", "icon": "target"}
+          ]
+        },
+        "testimonials_page": {
+          "title": "What Our Clients Say",
+          "carousel": [
+            {"name": "{{client_1}}", "text": "{{testimonial_1}}"},
+            {"name": "{{client_2}}", "text": "{{testimonial_2}}"}
+          ]
+        },
+        "contact_page": {
+          "title": "Get in Touch", "form_fields": ["Name", "Email", "Phone", "Message"],
+          "address": "{{address}}", "phone": "{{phone}}", "email": "{{email}}",
+          "map_description": "Map showing {{company_name}} location.", "whatsapp_button": true,
+          "social_links": { "facebook": "{{facebook}}", "instagram": "{{instagram}}", "linkedin": "{{linkedin}}", "youtube": "{{youtube}}" }
+        },
+        "footer": { "text": "© 2025 {{company_name}} - All rights reserved.", "links": ["Privacy Policy", "Terms of Use"], "social_icons": ["facebook", "instagram", "linkedin"] }
+      },
+      "mobile_version": { "menu_type": "hamburger", "quick_action_bar": ["Call", "WhatsApp", "Map"], "responsive_cards": "Stack vertically on mobile" },
+      "scripts": {
+        "edit_mode": { "description": "Enable inline content editing simulation", "js_code": "function toggleEdit(){document.body.contentEditable=!document.body.isContentEditable;alert('Edit Mode Toggled');}", "button": { "label": "Modo Edição", "style": "fixed bottom-right, background:#FF9800, color:#fff, border-radius:50px, padding:10px 18px" } },
+        "whatsapp_button": { "description": "Floating WhatsApp icon visible on every page", "link": "https://wa.me/{{whatsapp_number}}" }
+      },
+      "seo": { "meta_title": "{{company_name}} - {{short_slogan}}", "meta_description": "{{meta_description}}", "keywords": ["{{profession}}", "{{main_service}}", "{{location}}", "{{company_name}}"] },
+      "color_palette_usage": { "primary": "{{primary_color}}", "secondary": "{{secondary_color}}", "background": "{{background_color}}", "text": "{{text_color}}" },
+      "typography_usage": { "headings": "Poppins, sans-serif, bold", "body": "Open Sans, sans-serif, regular" },
+      "extra_instructions": "Design must adapt to the business tone: if corporate, use clean and professional layout; if creative, apply gradients and vibrant colors. Always ensure accessibility and responsive grid design."
+    }
+  }
+}

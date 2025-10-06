@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -31,7 +32,7 @@ const WebsiteBannerGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -51,7 +52,7 @@ const WebsiteBannerGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -68,7 +69,7 @@ const WebsiteBannerGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um design de banner para website (formato 16:9). O fundo deve ser: ${formData.visuals}. O título principal, em destaque, é "${formData.headline}". Inclua um botão ou texto de chamada para ação com o texto "${formData.cta}". O estilo deve ser profissional e limpo.`;
-            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '16:9', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o banner.');

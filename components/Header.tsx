@@ -1,23 +1,31 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Page, Theme } from '../types';
+import { Page, Theme, StudioTool } from '../types';
 import LanguageSwitcher from './LanguageSwitcher';
-import { studioTools } from '../constants';
 import { professions } from '../constants/professionsData';
+import { getTools } from '../services/firebaseService';
 
 interface HeaderProps {
     onNavigate: (page: string) => void;
-    theme: Theme;
-    toggleTheme: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
+const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
     const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-    const [professionsSearch, setProfessionsSearch] = useState('');
-
-    const toolsRef = useRef<HTMLLIElement>(null);
-    const professionalsRef = useRef<HTMLLIElement>(null);
+    const [allTools, setAllTools] = useState<StudioTool[]>([]);
     const [isScrolled, setIsScrolled] = useState(false);
+    const [openMenu, setOpenMenu] = useState<string | null>(null);
+    const menuRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        const fetchTools = async () => {
+            try {
+                const tools = await getTools();
+                setAllTools(tools);
+            } catch (error) {
+                console.error("Failed to fetch tools for header:", error);
+            }
+        };
+        fetchTools();
+    }, []);
 
     // Scroll effect
     useEffect(() => {
@@ -29,33 +37,23 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Close dropdown on click outside
+    // Click outside to close menu
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-             if (
-                (professionalsRef.current && !professionalsRef.current.contains(event.target as Node)) &&
-                (toolsRef.current && !toolsRef.current.contains(event.target as Node))
-            ) {
-                setOpenDropdown(null);
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setOpenMenu(null);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
     }, []);
-    
-    const filteredProfessions = useMemo(() => {
-        if (!professions) return [];
-        return professions.filter(p => p.name.toLowerCase().includes(professionsSearch.toLowerCase()));
-    }, [professionsSearch]);
-
-    const toggleDropdown = (name: string) => {
-        setOpenDropdown(openDropdown === name ? null : name);
-    };
     
     const handleNav = (page: string) => {
         onNavigate(page);
-        setOpenDropdown(null);
         setMobileMenuOpen(false);
+        setOpenMenu(null); // Close mega menu on navigation
     };
 
     const handleProfessionNav = (slug: string) => {
@@ -65,9 +63,7 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
     const NavLink: React.FC<{ page: string; children: React.ReactNode; isMobile?: boolean }> = ({ page, children, isMobile }) => {
         const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
             e.preventDefault();
-            onNavigate(page);
-            if (isMobile) setMobileMenuOpen(false);
-            setOpenDropdown(null);
+            handleNav(page);
         };
         return (
             <a href={`#${page}`} onClick={handleClick} className="menu-item">
@@ -75,6 +71,43 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
             </a>
         );
     };
+
+    const toggleMenu = (menu: string) => {
+        setOpenMenu(prev => (prev === menu ? null : menu));
+    };
+    
+    const sobreItems = [
+        { 
+            page: Page.AboutUs, 
+            imageSrc: 'https://rmjconcept.com/quemsomos/nossa.png', 
+            title: 'Nossa História',
+            description: 'Descubra a nossa missão de democratizar o marketing com o poder da IA.'
+        },
+        { 
+            page: Page.Community, 
+            imageSrc: 'https://rmjconcept.com/quemsomos/comu.png', 
+            title: 'Comunidade',
+            description: 'Conecte-se, inspire-se e partilhe as suas criações com outros membros.'
+        },
+        { 
+            page: Page.Affiliates, 
+            imageSrc: 'https://rmjconcept.com/quemsomos/afi.png', 
+            title: 'Programa de Afiliados',
+            description: 'Monetize a sua influência e cresça connosco como parceiro oficial.'
+        },
+        { 
+            page: Page.Contact, 
+            imageSrc: 'https://rmjconcept.com/quemsomos/fale.png', 
+            title: 'Fale Conosco',
+            description: 'Tem alguma dúvida? A nossa equipa está pronta para o ajudar a ter sucesso.'
+        },
+        { 
+            page: Page.FAQ, 
+            imageSrc: 'https://rmjconcept.com/quemsomos/faq.png', 
+            title: 'FAQ',
+            description: 'Encontre respostas rápidas para as perguntas mais comuns.'
+        },
+    ];
 
     return (
         <>
@@ -87,87 +120,105 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
                             </a>
                         </div>
                         
-                        <nav className="hidden lg:flex flex-none justify-center">
+                        <nav ref={menuRef} className="hidden lg:flex flex-none justify-center">
                             <ul className="flex items-center space-x-8">
                                 <li><NavLink page={Page.Home}>Home</NavLink></li>
-                                <li className="relative" ref={toolsRef}>
-                                    <button onClick={() => toggleDropdown('tools')} className="menu-item flex items-center">
-                                        Todas as Ferramentas <i className={`fas fa-chevron-down text-xs ml-2 transition-transform ${openDropdown === 'tools' ? 'rotate-180' : ''}`}></i>
+                                <li>
+                                    <button onClick={() => toggleMenu('tools')} className="menu-item flex items-center">
+                                        Todas as Ferramentas <i className={`fas fa-chevron-down text-xs ml-2 transition-transform ${openMenu === 'tools' ? 'rotate-180' : ''}`}></i>
                                     </button>
-                                    {openDropdown === 'tools' && (
-                                        <div className="navbar-dropdown">
-                                            <ul>
-                                                {studioTools.map(tool => (
-                                                    <li key={tool.page}>
-                                                        <a href={`#${tool.page}`} onClick={(e) => { e.preventDefault(); handleNav(tool.page); }}>
-                                                            <i className={`fas ${tool.icon} w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                            <span>{tool.shortTitle}</span>
-                                                        </a>
-                                                    </li>
+                                     <div className={`mega-menu mega-menu-glass w-screen max-w-none ${openMenu === 'tools' ? 'opacity-100 visible scale-100 pointer-events-auto' : ''}`}>
+                                        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                                            <div className="flex flex-row flex-wrap gap-x-6 gap-y-8 justify-center">
+                                                {allTools.map(tool => (
+                                                    <a
+                                                        key={tool.page}
+                                                        href={`#${tool.page}`}
+                                                        onClick={(e) => { e.preventDefault(); handleNav(tool.page); }}
+                                                        className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/10 transition-colors w-28 text-center group"
+                                                    >
+                                                        <div className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white shadow-lg transition-all duration-300 group-hover:scale-105 group-hover:shadow-purple-500/30 ${tool.color || 'bg-purple-500'}`}>
+                                                            <i className={`fas ${tool.icon} icon-interactive`}></i>
+                                                        </div>
+                                                        <span className="text-sm font-medium text-white h-10 flex items-center justify-center">{tool.shortTitle}</span>
+                                                    </a>
                                                 ))}
-                                            </ul>
+                                            </div>
                                         </div>
-                                    )}
+                                    </div>
                                 </li>
-                                <li className="relative" ref={professionalsRef}>
-                                    <button onClick={() => toggleDropdown('professionals')} className="menu-item flex items-center">
-                                        Para Profissionais <i className={`fas fa-chevron-down text-xs ml-2 transition-transform ${openDropdown === 'professionals' ? 'rotate-180' : ''}`}></i>
+                                <li>
+                                    <button onClick={() => toggleMenu('profissionais')} className="menu-item flex items-center">
+                                        Profissionais <i className={`fas fa-chevron-down text-xs ml-2 transition-transform ${openMenu === 'profissionais' ? 'rotate-180' : ''}`}></i>
                                     </button>
-                                    {openDropdown === 'professionals' && (
-                                        <div className="navbar-dropdown">
-                                            <ul>
-                                                <li>
-                                                    <a href={`#${Page.Agencies}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Agencies); }}>
-                                                        <i className={`fas fa-briefcase w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                        <span>Para Agências</span>
+                                    <div className={`mega-menu mega-menu-glass w-screen max-w-none ${openMenu === 'profissionais' ? 'opacity-100 visible scale-100 pointer-events-auto' : ''}`}>
+                                        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                                            <div className="flex flex-row flex-wrap gap-x-6 gap-y-8 justify-center">
+                                                {[
+                                                    { page: Page.Agencies, icon: 'fa-briefcase', title: 'Agências', color: 'bg-sky-500' },
+                                                    { page: Page.Freelancers, icon: 'fa-user-ninja', title: 'Freelancers', color: 'bg-slate-500' },
+                                                    { page: Page.Youtubers, icon: 'fa-youtube', title: 'Youtubers', color: 'bg-red-600' },
+                                                    { page: Page.Influencers, icon: 'fa-camera-retro', title: 'Influencers', color: 'bg-pink-500' },
+                                                ].map(item => (
+                                                    <a
+                                                        key={item.page}
+                                                        href={`#${item.page}`}
+                                                        onClick={(e) => { e.preventDefault(); handleNav(item.page); }}
+                                                        className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/10 transition-colors w-28 text-center group"
+                                                    >
+                                                        <div className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white shadow-lg transition-all duration-300 group-hover:scale-105 group-hover:shadow-purple-500/30 ${item.color || 'bg-purple-500'}`}>
+                                                            <i className={`${item.icon.startsWith('fa-') ? 'fas' : 'fab'} ${item.icon} icon-interactive`}></i>
+                                                        </div>
+                                                        <span className="text-sm font-medium text-white h-10 flex items-center justify-center">{item.title}</span>
                                                     </a>
-                                                </li>
-                                                <li>
-                                                    <a href={`#${Page.Freelancers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Freelancers); }}>
-                                                        <i className={`fas fa-user-ninja w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                        <span>Para Freelancers</span>
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a href={`#${Page.Youtubers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Youtubers); }}>
-                                                        <i className={`fab fa-youtube w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                        <span>Para Youtubers</span>
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a href={`#${Page.Influencers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Influencers); }}>
-                                                        <i className={`fas fa-camera-retro w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                        <span>Para Influencers</span>
-                                                    </a>
-                                                </li>
-                                                <li className="px-3 pt-3 mt-2 border-t border-slate-700">
-                                                    <span className="text-xs font-bold text-slate-400 uppercase">Por Profissão</span>
-                                                </li>
-                                                <li className="px-2 pt-1 pb-2">
-                                                    <input 
-                                                        type="text"
-                                                        placeholder="Pesquisar profissão..."
-                                                        className="w-full form-input bg-slate-800 border-slate-600 text-white px-3 py-2 text-sm rounded-md"
-                                                        value={professionsSearch}
-                                                        onChange={(e) => setProfessionsSearch(e.target.value)}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                    />
-                                                </li>
-                                                {filteredProfessions.map(prof => (
-                                                    <li key={prof.slug}>
-                                                        <a href={`#profession/${prof.slug}`} onClick={(e) => { e.preventDefault(); handleProfessionNav(prof.slug); }}>
-                                                            <i className={`fas ${prof.icon} w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
-                                                            <span>{prof.name}</span>
-                                                        </a>
-                                                    </li>
                                                 ))}
-                                            </ul>
+                                                {professions.map(prof => (
+                                                     <a
+                                                        key={prof.slug}
+                                                        href={`#profession/${prof.slug}`}
+                                                        onClick={(e) => { e.preventDefault(); handleProfessionNav(prof.slug); }}
+                                                        className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/10 transition-colors w-28 text-center group"
+                                                    >
+                                                        <div className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white shadow-lg transition-all duration-300 group-hover:scale-105 group-hover:shadow-purple-500/30 ${prof.color || 'bg-purple-500'}`}>
+                                                          <i className={`fas ${prof.icon} icon-interactive`}></i>
+                                                        </div>
+                                                        <span className="text-sm font-medium text-white h-10 flex items-center justify-center">{prof.name}</span>
+                                                    </a>
+                                                ))}
+                                            </div>
                                         </div>
-                                    )}
+                                    </div>
                                 </li>
-                                <li><NavLink page={Page.Community}>Comunidade</NavLink></li>
-                                <li><NavLink page={Page.Affiliates}>Afiliados</NavLink></li>
-                                <li><NavLink page={Page.AboutUs}>Quem Somos</NavLink></li>
+                                <li>
+                                    <button onClick={() => toggleMenu('sobre')} className="menu-item flex items-center">
+                                        Sobre a Publixy <i className={`fas fa-chevron-down text-xs ml-2 transition-transform ${openMenu === 'sobre' ? 'rotate-180' : ''}`}></i>
+                                    </button>
+                                    <div className={`mega-menu mega-menu-glass w-screen max-w-none ${openMenu === 'sobre' ? 'opacity-100 visible scale-100 pointer-events-auto' : ''}`}>
+                                         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                                                {sobreItems.map(item => {
+                                                    return (
+                                                        <a 
+                                                            key={item.page}
+                                                            href={`#${item.page}`} 
+                                                            onClick={(e) => { e.preventDefault(); handleNav(item.page); }} 
+                                                            className="group block rounded-lg overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/20"
+                                                        >
+                                                            <div className="relative">
+                                                                <img src={item.imageSrc} alt={item.title} className="w-full h-40 object-cover object-bottom" />
+                                                                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors"></div>
+                                                            </div>
+                                                            <div className="p-4 bg-slate-800/50">
+                                                                <h3 className="font-bold text-white group-hover:text-purple-300 transition-colors">{item.title}</h3>
+                                                                <p className="text-sm text-slate-400 mt-1">{item.description}</p>
+                                                            </div>
+                                                        </a>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
                             </ul>
                         </nav>
 
@@ -175,10 +226,7 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
                             <div className="hidden lg:flex items-center space-x-4">
                                 <LanguageSwitcher />
                                 <div id="google_translate_element" style={{display: 'none'}}></div>
-                                <button onClick={toggleTheme} className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 text-white/80 hover:bg-white/20 transition-colors" aria-label="Toggle theme">
-                                    {theme === 'light' ? <i className="fas fa-moon icon-interactive"></i> : <i className="fas fa-sun icon-interactive"></i>}
-                                </button>
-                                <button onClick={() => onNavigate(Page.User)} className="btn-main fx-slide"><span>LOGIN</span></button>
+                                <button onClick={() => onNavigate(Page.Home)} className="btn-main fx-slide"><span>LOGIN</span></button>
                             </div>
                             <button 
                                 onClick={() => setMobileMenuOpen(!isMobileMenuOpen)} 
@@ -202,9 +250,9 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
                         <i className="fas fa-chevron-down text-sm transition-transform"></i>
                     </summary>
                     <div className="submenu">
-                        {studioTools.map(tool => (
+                        {allTools.map(tool => (
                             <a key={tool.page} href={`#${tool.page}`} onClick={(e) => { e.preventDefault(); handleNav(tool.page); }}>
-                                <i className={`fas ${tool.icon} w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                                <i className={`fas ${tool.icon} w-6 text-center mr-3 ${tool.color?.replace('bg-', 'text-') || 'text-purple-400'} icon-interactive`}></i>
                                 {tool.shortTitle}
                             </a>
                         ))}
@@ -212,47 +260,69 @@ const Header: React.FC<HeaderProps> = ({ onNavigate, theme, toggleTheme }) => {
                 </details>
                  <details>
                     <summary>
-                        Para Profissionais
+                        Profissionais
                         <i className="fas fa-chevron-down text-sm transition-transform"></i>
                     </summary>
                     <div className="submenu">
                         <a href={`#${Page.Agencies}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Agencies); }}>
-                            <i className={`fas fa-briefcase w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            <i className={`fas fa-briefcase w-6 text-center mr-3 text-sky-500 icon-interactive`}></i>
                             Para Agências
                         </a>
                         <a href={`#${Page.Freelancers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Freelancers); }}>
-                            <i className={`fas fa-user-ninja w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            <i className={`fas fa-user-ninja w-6 text-center mr-3 text-slate-500 icon-interactive`}></i>
                             Para Freelancers
                         </a>
                         <a href={`#${Page.Youtubers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Youtubers); }}>
-                            <i className={`fab fa-youtube w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            <i className={`fab fa-youtube w-6 text-center mr-3 text-red-600 icon-interactive`}></i>
                             Para Youtubers
                         </a>
                         <a href={`#${Page.Influencers}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Influencers); }}>
-                            <i className={`fas fa-camera-retro w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            <i className={`fas fa-camera-retro w-6 text-center mr-3 text-pink-500 icon-interactive`}></i>
                             Para Influencers
                         </a>
                         <div className="pt-2 mt-2 border-t border-white/10">
                             <p className="px-2 pb-1 text-xs font-bold text-slate-400 uppercase">Por Profissão</p>
                             {professions.map(prof => (
                                 <a key={prof.slug} href={`#profession/${prof.slug}`} onClick={(e) => { e.preventDefault(); handleProfessionNav(prof.slug); }}>
-                                    <i className={`fas ${prof.icon} w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                                    <i className={`fas ${prof.icon} w-6 text-center mr-3 ${prof.color?.replace('bg-', 'text-') || 'text-purple-400'} icon-interactive`}></i>
                                     {prof.name}
                                 </a>
                             ))}
                         </div>
                     </div>
                 </details>
-                <NavLink page={Page.Community} isMobile>Comunidade</NavLink>
-                <NavLink page={Page.Affiliates} isMobile>Afiliados</NavLink>
-                <NavLink page={Page.AboutUs} isMobile>Quem Somos</NavLink>
+                 <details>
+                    <summary>
+                        Sobre a Publixy
+                        <i className="fas fa-chevron-down text-sm transition-transform"></i>
+                    </summary>
+                    <div className="submenu">
+                        <a href={`#${Page.AboutUs}`} onClick={(e) => { e.preventDefault(); handleNav(Page.AboutUs); }}>
+                            <i className={`fas fa-info-circle w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            Quem Somos
+                        </a>
+                        <a href={`#${Page.Community}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Community); }}>
+                            <i className={`fas fa-users w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            Comunidade
+                        </a>
+                        <a href={`#${Page.Affiliates}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Affiliates); }}>
+                            <i className={`fas fa-handshake w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            Afiliados
+                        </a>
+                        <a href={`#${Page.Contact}`} onClick={(e) => { e.preventDefault(); handleNav(Page.Contact); }}>
+                            <i className={`fas fa-envelope w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            Contato
+                        </a>
+                        <a href={`#${Page.FAQ}`} onClick={(e) => { e.preventDefault(); handleNav(Page.FAQ); }}>
+                            <i className={`fas fa-question-circle w-6 text-center mr-3 text-purple-400 icon-interactive`}></i>
+                            FAQ
+                        </a>
+                    </div>
+                </details>
                 <div className="border-t border-white/10 pt-4 mt-4 flex flex-col gap-4">
-                     <button onClick={() => { onNavigate(Page.User); setMobileMenuOpen(false); }} className="btn-main fx-slide w-full"><span>LOGIN</span></button>
+                    <button onClick={() => { onNavigate(Page.Home); setMobileMenuOpen(false); }} className="btn-main fx-slide w-full"><span>LOGIN</span></button>
                      <div className="flex items-center justify-center gap-4">
                         <LanguageSwitcher />
-                        <button onClick={toggleTheme} className="w-12 h-12 rounded-full flex items-center justify-center bg-white/10 text-white/80" aria-label="Toggle theme">
-                            {theme === 'light' ? <i className="fas fa-moon icon-interactive"></i> : <i className="fas fa-sun icon-interactive"></i>}
-                        </button>
                      </div>
                 </div>
             </div>

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -12,6 +13,7 @@ const TShirtDesignGeneratorPage: React.FC = () => {
         style: 'Estilo de desenho animado vintage, com cores vibrantes',
         text: 'Cosmic Rockstar',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -31,7 +33,7 @@ const TShirtDesignGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -51,7 +53,7 @@ const TShirtDesignGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -67,8 +69,19 @@ const TShirtDesignGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
         try {
-            const prompt = `Crie um design de estampa para uma t-shirt. A estampa deve ser: ${formData.description}. Estilo de arte: ${formData.style}. O design deve incluir o texto "${formData.text}" de forma integrada. Fundo branco para fácil recorte e aplicação.`;
-            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined);
+            let visualTypeString = '';
+            switch (visualType) {
+                case 'Mulher': visualTypeString = 'numa modelo feminina'; break;
+                case 'Mulher Plus Size': visualTypeString = 'numa modelo feminina plus size'; break;
+                case 'Homem': visualTypeString = 'num modelo masculino'; break;
+                case 'Homem Plus Size': visualTypeString = 'num modelo masculino plus size'; break;
+                case 'Criança': visualTypeString = 'numa criança'; break;
+                case 'Apenas o produto':
+                default:
+                    visualTypeString = 'numa t-shirt com fundo branco para e-commerce'; break;
+            }
+            const prompt = `Crie um mockup de uma t-shirt ${visualTypeString}, com a seguinte estampa: "${formData.description}". Estilo de arte da estampa: ${formData.style}. O design deve incluir o texto "${formData.text}" de forma integrada. O foco é no produto e na estampa. Fotografia realista.`;
+            const url = await generateImage(prompt, '1:1', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a estampa.');
@@ -96,8 +109,8 @@ const TShirtDesignGeneratorPage: React.FC = () => {
 
     const tutorialSteps = [
         { icon: 'fa-pencil-alt', title: 'Descreva sua Ideia', description: 'Escreva em detalhes o que você quer na estampa, incluindo elementos e texto.' },
-        { icon: 'fa-palette', title: 'Defina o Estilo', description: 'Escolha o estilo de arte para a sua estampa, como vintage, cartoon ou realista.' },
-        { icon: 'fa-download', title: 'Gere e Baixe', description: 'Clique para gerar o design e baixe a imagem da sua nova estampa exclusiva.' }
+        { icon: 'fa-palette', title: 'Defina o Estilo e Visual', description: 'Escolha o estilo de arte para a sua estampa e em que tipo de modelo ela deve aparecer.' },
+        { icon: 'fa-download', title: 'Gere e Baixe', description: 'Clique para gerar o mockup e baixe a imagem da sua nova camiseta.' }
     ];
 
     return (
@@ -114,10 +127,21 @@ const TShirtDesignGeneratorPage: React.FC = () => {
                      <FormField name="description" label="Descrição da Estampa" icon="fa-image" iconColor="text-lime-500" value={formData.description} onChange={handleChange} onAIAssist={() => handleAIAssist('description', 'Descrição da Estampa')} isAILoading={aiLoadingFields.description} />
                      <FormField name="style" label="Estilo Visual" icon="fa-palette" iconColor="text-lime-500" value={formData.style} onChange={handleChange} onAIAssist={() => handleAIAssist('style', 'Estilo Visual')} isAILoading={aiLoadingFields.style} />
                      <FormField name="text" label="Texto na Estampa (Opcional)" icon="fa-font" iconColor="text-lime-500" value={formData.text} onChange={handleChange} onAIAssist={() => handleAIAssist('text', 'Texto na Estampa')} isAILoading={aiLoadingFields.text} />
+                     <FormField
+                        name="visualType"
+                        label="Tipo de Visual"
+                        icon="fa-user"
+                        iconColor="text-lime-500"
+                        type="select"
+                        value={visualType}
+                        onChange={(e) => setVisualType(e.target.value)}
+                        options={['Apenas o produto', 'Mulher', 'Mulher Plus Size', 'Homem', 'Homem Plus Size', 'Criança']}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
+                        styleForReference={formData.style}
                     />
 
                     <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Estampa" submitIcon="fa-magic-wand-sparkles" />

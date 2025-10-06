@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-// FIX: Changed import to a relative path.
-import { Page } from '../types';
-import { studioTools } from '../constants';
+import React, { useState, useEffect } from 'react';
+import { Page, StudioTool } from '../types';
+import { getTools } from '../services/firebaseService';
 import ToolCard from '../components/ToolCard';
 
 // Card de Benefícios
@@ -59,6 +58,19 @@ interface AffiliatesPageProps {
 const AffiliatesPage: React.FC<AffiliatesPageProps> = ({ onNavigate }) => {
     const [formData, setFormData] = useState({ name: '', email: '' });
     const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
+    const [studioTools, setStudioTools] = useState<StudioTool[]>([]);
+
+    useEffect(() => {
+        const fetchTools = async () => {
+            try {
+                const tools = await getTools();
+                setStudioTools(tools);
+            } catch (error) {
+                console.error("Failed to fetch studio tools for affiliates page:", error);
+            }
+        };
+        fetchTools();
+    }, []);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;

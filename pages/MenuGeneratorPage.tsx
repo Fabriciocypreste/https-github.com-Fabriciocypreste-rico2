@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -71,7 +72,7 @@ const MenuGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um design de cardápio (formato 3:4, vertical). Nome do Restaurante: "${formData.restaurantName}". Tipo de Cozinha: ${formData.cuisineType}. Itens do menu: ${formData.items}. O design deve ser ${formData.style} e fácil de ler.`;
-            const url = await generateImage(prompt, '3:4', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '3:4', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o cardápio.');

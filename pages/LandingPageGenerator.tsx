@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import Generator from './Generator';
 import EditorPage from './EditorPage';
+import { BriefingData } from '../types';
+import { saveLandingPage } from '../services/geminiService';
 
 const FeatureCard: React.FC<{ icon: string; title: string; text: string; }> = ({ icon, title, text }) => (
     <div className="bg-slate-800/50 p-6 rounded-xl border border-slate-700 text-center">
@@ -16,9 +18,11 @@ const FeatureCard: React.FC<{ icon: string; title: string; text: string; }> = ({
 const LandingPageGenerator: React.FC = () => {
     const [view, setView] = useState<'generator' | 'editor'>('generator');
     const [generatedHtml, setGeneratedHtml] = useState<string>('');
+    const [briefingData, setBriefingData] = useState<BriefingData | null>(null);
 
-    const handlePageGenerated = (html: string) => {
+    const handlePageGenerated = (html: string, data: BriefingData) => {
         setGeneratedHtml(html);
+        setBriefingData(data);
         setView('editor');
     };
 
@@ -26,14 +30,30 @@ const LandingPageGenerator: React.FC = () => {
         setView('generator');
         // Clear the HTML so the editor doesn't hold old data
         setGeneratedHtml('');
+        setBriefingData(null);
     };
 
-    if (view === 'editor') {
+    if (view === 'editor' && generatedHtml && briefingData) {
+        const handleSave = async (html: string, name: string) => {
+            // The editor might change the name, so we need to update our briefing data
+            const updatedBriefing = { 
+                ...briefingData, 
+                project_info: { 
+                    ...briefingData.project_info, 
+                    project_name: name 
+                } 
+            };
+            await saveLandingPage(name, html, updatedBriefing);
+            setBriefingData(updatedBriefing); // Persist name change if user stays in editor
+        };
+
         return (
             <div className="w-full h-full -mt-[92px]">
                 <EditorPage
                     initialHtmlContent={generatedHtml}
                     onBack={handleBackToGenerator}
+                    onSave={handleSave}
+                    projectName={briefingData.project_info.project_name}
                 />
             </div>
         );

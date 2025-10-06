@@ -17,7 +17,7 @@ const ToolCard: React.FC<ToolCardProps> = ({ tool, onNavigate }) => {
                  <i className={`${tool.icon} text-white text-4xl icon-interactive`}></i>
             </div>
             <h3 className="font-bold text-xl text-slate-800 dark:text-white mb-2 transition-colors group-hover:text-purple-600 dark:group-hover:text-purple-400">{tool.title}</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300 text-center pt-2 flex-grow">{tool.description}</p>
+            <div className="text-sm text-slate-600 dark:text-slate-300 text-center pt-2 flex-grow">{tool.description}</div>
             <div className="mt-6 pt-4 w-full border-t border-slate-200 dark:border-slate-700 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
                 <span className="text-sm font-semibold text-purple-600 dark:text-purple-400 flex items-center justify-center">
                     Ver ferramenta <i className="fas fa-arrow-right ml-2"></i>

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { generateGoogleAds, generateFormExample, generateTextSuggestion } from '../services/geminiService';
-import { GoogleAdVariation } from '../types';
+import { GoogleAdVariation, ImageUpload } from '../types';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -21,6 +21,7 @@ const GoogleAdsGeneratorPage: React.FC = () => {
     const [adResults, setAdResults] = useState<GoogleAdVariation[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
 
     const validateField = (name: keyof typeof formData, value: string): string => {
@@ -52,7 +53,7 @@ const GoogleAdsGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para uma campanha de Google Ads para "${formData.businessName}"`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
             if (errors[fieldName]) {
                 setErrors(prev => ({ ...prev, [fieldName]: undefined }));
@@ -80,7 +81,7 @@ const GoogleAdsGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, formData.businessName, logoImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -209,7 +210,7 @@ const GoogleAdsGeneratorPage: React.FC = () => {
                     
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
-                        onLogoImageChange={() => {}}
+                        onLogoImageChange={setLogoImage}
                         hideLogo={true}
                     />
                     

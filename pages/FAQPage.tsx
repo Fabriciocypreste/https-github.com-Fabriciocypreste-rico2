@@ -1,12 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaqItem } from '../types';
+import { getFaqs } from '../services/firebaseService';
 
-interface FAQPageProps {
-    faqs: FaqItem[];
-}
-
-const FAQPage: React.FC<FAQPageProps> = ({ faqs }) => {
+const FAQPage: React.FC = () => {
+    const [faqs, setFaqs] = useState<FaqItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+    useEffect(() => {
+        const fetchFaqs = async () => {
+            setIsLoading(true);
+            try {
+                const data = await getFaqs();
+                setFaqs(data);
+            } catch (err: any) {
+                setError(err.message || "Não foi possível carregar as perguntas.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchFaqs();
+    }, []);
 
     const toggleFAQ = (index: number) => {
         setOpenIndex(openIndex === index ? null : index);
@@ -29,31 +44,37 @@ const FAQPage: React.FC<FAQPageProps> = ({ faqs }) => {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                <div className="space-y-4">
-                    {firstHalf.map((item, index) => (
-                        <FaqItemComponent
-                            key={item.id || index}
-                            item={item}
-                            isOpen={openIndex === index}
-                            onClick={() => toggleFAQ(index)}
-                        />
-                    ))}
-                </div>
-                 <div className="space-y-4">
-                     {secondHalf.map((item, index) => {
-                        const actualIndex = index + half;
-                        return (
-                             <FaqItemComponent
-                                key={item.id || actualIndex}
+            {isLoading ? (
+                <div className="text-center text-lg text-[var(--text-secondary)]">A carregar perguntas...</div>
+            ) : error ? (
+                <div className="text-center text-lg text-red-500">{error}</div>
+            ) : (
+                <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                    <div className="space-y-4">
+                        {firstHalf.map((item, index) => (
+                            <FaqItemComponent
+                                key={item.id || index}
                                 item={item}
-                                isOpen={openIndex === actualIndex}
-                                onClick={() => toggleFAQ(actualIndex)}
+                                isOpen={openIndex === index}
+                                onClick={() => toggleFAQ(index)}
                             />
-                        )
-                     })}
+                        ))}
+                    </div>
+                     <div className="space-y-4">
+                         {secondHalf.map((item, index) => {
+                            const actualIndex = index + half;
+                            return (
+                                 <FaqItemComponent
+                                    key={item.id || actualIndex}
+                                    item={item}
+                                    isOpen={openIndex === actualIndex}
+                                    onClick={() => toggleFAQ(actualIndex)}
+                                />
+                            )
+                         })}
+                    </div>
                 </div>
-            </div>
+            )}
         </section>
     );
 };

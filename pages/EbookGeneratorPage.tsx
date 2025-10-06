@@ -22,6 +22,7 @@ const loadingMessages = [
 const EbookGeneratorPage: React.FC = () => {
     const [phase, setPhase] = useState<'form' | 'generating' | 'editor'>('form');
     const [userInput, setUserInput] = useState('');
+    const [numChapters, setNumChapters] = useState(5);
     const [ebook, setEbook] = useState<Ebook | null>(null);
     const [loadingMessage, setLoadingMessage] = useState(loadingMessages[0]);
     const [error, setError] = useState<string | null>(null);
@@ -40,7 +41,7 @@ const EbookGeneratorPage: React.FC = () => {
         try {
             // Step 1: Generate structure
             setLoadingMessage("Esboçando a espinha dorsal do e-book...");
-            const blueprint = await generateEbookBlueprint(userInput);
+            const blueprint = await generateEbookBlueprint(userInput, numChapters);
 
             // Step 2: Generate content and media
             setLoadingMessage("Criando a capa e as ilustrações...");
@@ -218,6 +219,21 @@ const EbookGeneratorPage: React.FC = () => {
                             value={userInput}
                             onChange={(e) => setUserInput(e.target.value)}
                         />
+                        <div className="mt-6">
+                            <label htmlFor="numChapters" className="block text-lg font-medium text-[var(--text-secondary)] mb-2">
+                                Número de Capítulos
+                            </label>
+                            <input
+                                type="number"
+                                id="numChapters"
+                                name="numChapters"
+                                value={numChapters}
+                                onChange={(e) => setNumChapters(Math.max(1, Math.min(40, parseInt(e.target.value, 10) || 1)))}
+                                min="1"
+                                max="40"
+                                className="form-input p-3 text-lg w-32 text-center mx-auto"
+                            />
+                        </div>
                         <button
                             className="btn-primary mt-6 !text-lg !py-4 !px-10"
                             onClick={handleGenerate}
@@ -382,7 +398,7 @@ const EditorPhase: React.FC<EditorPhaseProps> = ({ ebook, setEbook, onRegenerate
 
     return (
         <div className="bg-gray-800 p-8">
-            <div className="flex justify-between items-center mb-8 sticky top-0 bg-gray-800 py-4 z-20">
+            <div className="flex justify-between items-center mb-8 sticky top-0 bg-gray-800 py-4 z-20 print-hide">
                 <Editable
                     html={`<h2 class="text-2xl font-bold text-white">${ebook.title}</h2>`}
                     onSave={(newHtml) => {
@@ -394,29 +410,36 @@ const EditorPhase: React.FC<EditorPhaseProps> = ({ ebook, setEbook, onRegenerate
                     onBlur={() => setActiveEditor(null)}
                     className="focus:outline-none focus:ring-1 focus:ring-purple-400 rounded-sm p-1 -m-1 cursor-text"
                 />
-                <button onClick={onDownloadPdf} className="btn-primary">
-                    <i className="fas fa-download mr-2"></i>BAIXAR COMO PDF
-                </button>
+                 <div className="flex items-center gap-4">
+                    <button onClick={onDownloadPdf} className="btn-secondary">
+                        <i className="fas fa-download mr-2"></i>BAIXAR (PDF)
+                    </button>
+                    <button onClick={() => window.print()} className="btn-primary">
+                        <i className="fas fa-print mr-2"></i>IMPRIMIR E-BOOK
+                    </button>
+                </div>
             </div>
             
             <FloatingToolbar target={activeEditor} />
-            <div ref={measureRef} className="absolute opacity-0 pointer-events-none prose prose-sm max-w-none" style={{ width: '499px' }}></div>
+            <div ref={measureRef} className="absolute opacity-0 pointer-events-none prose prose-sm max-w-none print-hide" style={{ width: '499px' }}></div>
 
 
-            <div className="space-y-8 flex flex-col items-center">
-                 <div className="ebook-page-render w-[595px] h-[842px] bg-white text-black shadow-lg relative group">
-                    <ImageContainer 
-                        imageUrl={ebook.coverImageUrl} 
-                        onRegenerate={(styleVariation?: string) => onRegenerateImage('cover', undefined, undefined, styleVariation)} 
-                        isCover 
-                    />
-                 </div>
-                
-                {paginatedContent.map((pageElements, i) => (
-                    <div key={i} className="ebook-page-render w-[595px] h-[842px] bg-white text-black p-12 shadow-lg prose prose-sm max-w-none">
-                        {pageElements}
-                    </div>
-                ))}
+            <div className="printable-area">
+                <div className="space-y-8 flex flex-col items-center">
+                     <div className="ebook-page-render w-[595px] h-[842px] bg-white text-black shadow-lg relative group">
+                        <ImageContainer 
+                            imageUrl={ebook.coverImageUrl} 
+                            onRegenerate={(styleVariation?: string) => onRegenerateImage('cover', undefined, undefined, styleVariation)} 
+                            isCover 
+                        />
+                     </div>
+                    
+                    {paginatedContent.map((pageElements, i) => (
+                        <div key={i} className="ebook-page-render w-[595px] h-[842px] bg-white text-black p-12 shadow-lg prose prose-sm max-w-none">
+                            {pageElements}
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
     );
@@ -449,7 +472,7 @@ const FloatingToolbar: React.FC<{ target: HTMLElement | null }> = ({ target }) =
     return (
         <div 
             ref={toolbarRef}
-            className="fixed z-50 bg-slate-800 text-white p-1 rounded-md shadow-lg flex items-center gap-1 transition-all duration-100"
+            className="fixed z-50 bg-slate-800 text-white p-1 rounded-md shadow-lg flex items-center gap-1 transition-all duration-100 print-hide"
             style={{ ...position, ...transformStyle }}
             onMouseDown={(e) => e.preventDefault()} // Prevent blur on target
         >
@@ -472,7 +495,7 @@ const ImageContainer: React.FC<{ imageUrl: string, onRegenerate: (styleVariation
     return (
         <div className={`relative group ${isCover ? 'w-full h-full' : 'w-full h-64 my-4'}`}>
             <img src={imageUrl} alt="Generated content" className={`w-full h-full object-cover ${isCover ? '' : 'rounded-md'}`} />
-            <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm rounded-full p-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm rounded-full p-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity print-hide">
                 {styleVariations.map(variation => (
                     <button 
                         key={variation.name}

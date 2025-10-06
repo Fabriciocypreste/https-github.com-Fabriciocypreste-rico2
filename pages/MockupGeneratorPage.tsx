@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { generateMockupImage, generateFormExample } from '../services/geminiService';
-import HowToUse from '../components/HowToUse';
+import { generateMockupImage, generateFormExample } from '../../services/geminiService';
+import HowToUse from '../../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import FormField from '../components/FormField';
 
 const MockupGeneratorPage: React.FC = () => {
     const [formData, setFormData] = useState({
         productType: 'T-shirt branca de algodão',
         scene: 'sendo usada por uma pessoa numa rua urbana com prédios desfocados no fundo',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -52,7 +55,19 @@ const MockupGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
 
-        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}`;
+        let visualTypeString = '';
+        switch (visualType) {
+            case 'Mulher': visualTypeString = ', sendo usado por uma mulher'; break;
+            case 'Mulher Plus Size': visualTypeString = ', sendo usado por uma mulher plus size'; break;
+            case 'Homem': visualTypeString = ', sendo usado por um homem'; break;
+            case 'Homem Plus Size': visualTypeString = ', sendo usado por um homem plus size'; break;
+            case 'Criança': visualTypeString = ', sendo usado por uma criança'; break;
+            case 'Apenas o produto':
+            default:
+                visualTypeString = ', mostrando apenas o produto'; break;
+        }
+
+        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}${visualTypeString}`;
 
         try {
             const url = await generateMockupImage(finalPrompt, logoImage, referenceImage ?? undefined);
@@ -113,6 +128,17 @@ const MockupGeneratorPage: React.FC = () => {
                         </label>
                         <textarea id="scene" name="scene" value={formData.scene} onChange={handleChange} rows={3} className="w-full form-textarea p-3 text-base" placeholder="Ex: Sendo usada por uma modelo numa rua de cidade" required />
                     </div>
+
+                    <FormField
+                        name="visualType"
+                        label="Tipo de Visual"
+                        icon="fa-user"
+                        iconColor="text-amber-500"
+                        type="select"
+                        value={visualType}
+                        onChange={(e) => setVisualType(e.target.value)}
+                        options={['Apenas o produto', 'Mulher', 'Mulher Plus Size', 'Homem', 'Homem Plus Size', 'Criança']}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}

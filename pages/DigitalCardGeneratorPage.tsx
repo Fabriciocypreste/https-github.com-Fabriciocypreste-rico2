@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
+import React, { useState, useEffect } from 'react';
+import { generateImage, generateFormExample, generateTextSuggestion, findLogoUrl, urlToImageUpload, findReferenceImageUrl } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -20,6 +21,63 @@ const DigitalCardGeneratorPage: React.FC = () => {
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const [logoUrl, setLogoUrl] = useState('');
+    const [isLogoUrlLoading, setIsLogoUrlLoading] = useState(false);
+    const [referenceImageUrl, setReferenceImageUrl] = useState('');
+    const [isReferenceImageUrlLoading, setIsReferenceImageUrlLoading] = useState(false);
+
+    useEffect(() => {
+        const convertUrl = async () => {
+            if (logoUrl && /^https?:\/\//.test(logoUrl)) {
+                const imageUpload = await urlToImageUpload(logoUrl);
+                setLogoImage(imageUpload);
+            } else {
+                setLogoImage(null);
+            }
+        };
+        convertUrl();
+    }, [logoUrl]);
+    
+    useEffect(() => {
+        const convertUrl = async () => {
+            if (referenceImageUrl && /^https?:\/\//.test(referenceImageUrl)) {
+                const imageUpload = await urlToImageUpload(referenceImageUrl);
+                setReferenceImage(imageUpload);
+            } else {
+                setReferenceImage(null);
+            }
+        };
+        convertUrl();
+    }, [referenceImageUrl]);
+
+    const handleAILogoUrl = async () => {
+        if (!formData.company) {
+            setError("Por favor, preencha o nome da empresa primeiro.");
+            return;
+        }
+        setIsLogoUrlLoading(true);
+        try {
+            const url = await findLogoUrl(formData.company);
+            setLogoUrl(url);
+        } catch (err: any) {
+            setError(err.message || "Não foi possível encontrar um logótipo para esta marca.");
+        } finally {
+            setIsLogoUrlLoading(false);
+        }
+    };
+
+    const handleAIReferenceUrl = async () => {
+        const prompt = formData.style || 'cartão de visita digital profissional';
+        setIsReferenceImageUrlLoading(true);
+        try {
+            const url = await findReferenceImageUrl(`Para um cartão de visita digital com o estilo ${prompt}`);
+            setReferenceImageUrl(url);
+        } catch (err: any) {
+            setError(err.message || "Não foi possível encontrar uma imagem de referência.");
+        } finally {
+            setIsReferenceImageUrlLoading(false);
+        }
+    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -30,9 +88,10 @@ const DigitalCardGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para um cartão de visita digital para ${formData.name}, ${formData.title} da empresa ${formData.company}`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
         } catch (err) {
+            // FIX: Explicitly cast fieldName to string
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -54,7 +113,7 @@ const DigitalCardGeneratorPage: React.FC = () => {
             required: ["name", "title", "company", "style"]
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, formData.company, logoImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -71,7 +130,8 @@ const DigitalCardGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie o design de um cartão de visita digital (formato story 9:16). Foto da pessoa em destaque. Nome: "${formData.name}". Cargo: ${formData.title}. Empresa: ${formData.company}. Links para redes sociais (ícones de Instagram, LinkedIn, WhatsApp). Um QR code visível para contacto. O design deve ser moderno, interativo e com estilo ${formData.style}.`;
-            const url = await generateImage(prompt, '9:16', referenceImage ?? undefined, logoImage ?? undefined, null);
+            // FIX: The `generateImage` function expects an array for reference images. Wrap `referenceImage` in an array if it exists.
+            const url = await generateImage(prompt, '9:16', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o cartão digital.');
@@ -147,6 +207,28 @@ const DigitalCardGeneratorPage: React.FC = () => {
                         isAILoading={aiLoadingFields.company}
                     />
                      <FormField
+                        name="logoUrl"
+                        label="URL do Logótipo"
+                        icon="fa-image"
+                        iconColor="text-teal-500"
+                        value={logoUrl}
+                        onChange={(e) => setLogoUrl(e.target.value)}
+                        placeholder="https://.../logo.png"
+                        onAIAssist={handleAILogoUrl}
+                        isAILoading={isLogoUrlLoading}
+                    />
+                    <FormField
+                        name="referenceImageUrl"
+                        label="URL da Imagem de Referência (Opcional)"
+                        icon="fa-image"
+                        iconColor="text-teal-500"
+                        value={referenceImageUrl}
+                        onChange={(e) => setReferenceImageUrl(e.target.value)}
+                        placeholder="https://.../imagem.jpg"
+                        onAIAssist={handleAIReferenceUrl}
+                        isAILoading={isReferenceImageUrlLoading}
+                    />
+                     <FormField
                         name="style"
                         label="Estilo Visual"
                         icon="fa-palette"
@@ -159,8 +241,10 @@ const DigitalCardGeneratorPage: React.FC = () => {
                     <p className="text-xs text-[var(--text-secondary)] !mt-4 p-3 bg-gray-100 dark:bg-black/20 rounded-md border border-gray-200 dark:border-slate-700">A IA irá adicionar uma foto de perfil, ícones de redes sociais e um QR code automaticamente ao design.</p>
                     
                     <ImageBrandingOptions
-                        onReferenceImageChange={setReferenceImage}
-                        onLogoImageChange={setLogoImage}
+                        onReferenceImageChange={() => {}}
+                        onLogoImageChange={() => {}}
+                        hideLogo={true}
+                        hideReferenceImage={true}
                     />
 
                     <FormButtonGroup

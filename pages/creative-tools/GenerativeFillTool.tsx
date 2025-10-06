@@ -121,7 +121,6 @@ const GenerativeFillTool: React.FC = () => {
     return (
         <div className="space-y-12">
             <div className="text-center">
-                {/* FIX: Use theme variables for text colors */}
                 <h2 className="text-4xl font-bold text-[var(--text-headings)]">Preenchimento Generativo com IA</h2>
                 <p className="mt-4 text-[var(--text-secondary)]">Adicione, remova ou modifique partes de uma imagem com comandos de texto.</p>
             </div>

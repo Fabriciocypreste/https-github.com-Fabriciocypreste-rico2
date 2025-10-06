@@ -1,25 +1,66 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
+import { Page } from '../types';
 
-const CoverPhotoGeneratorPage: React.FC = () => {
+interface CoverPhotoGeneratorPageProps {
+    onNavigate: (page: string) => void;
+}
+
+const CoverPhotoGeneratorPage: React.FC<CoverPhotoGeneratorPageProps> = ({ onNavigate }) => {
     const [formData, setFormData] = useState({
-        platform: 'YouTube',
+        platform: 'Facebook',
         theme: 'Canal sobre tecnologia e inovação',
-        mainText: 'Tecnologia Descomplicada',
+        mainText1: 'Tecnologia Descomplicada',
+        mainText2: '',
+        mainText3: '',
+        mainText4: '',
         style: 'Moderno e futurista, com cores néon',
     });
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
-    const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
+    const [referenceImages, setReferenceImages] = useState<ImageUpload[]>([]);
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [aiLoadingFields, setAiLoadingFields] = useState<Partial<Record<keyof typeof formData, boolean>>>({});
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [aspectRatio, setAspectRatio] = useState<'1:1' | '16:9' | '9:16' | '4:3' | '3:4'>('16:9');
+
+    useEffect(() => {
+        setAspectRatio(formData.platform === 'YouTube' || formData.platform === 'Facebook' ? '16:9' : '1:1');
+    }, [formData.platform]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (files) {
+            const promises = Array.from(files).map((file: File) => {
+                return new Promise<ImageUpload>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const result = event.target?.result as string;
+                        resolve({
+                            base64: result.split(',')[1],
+                            mimeType: file.type,
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+    
+            Promise.all(promises).then(images => {
+                setReferenceImages(prev => [...prev, ...images]);
+            });
+        }
+    };
+    
+    const removeReferenceImage = (index: number) => {
+        setReferenceImages(prev => prev.filter((_, i) => i !== index));
+    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -30,9 +71,9 @@ const CoverPhotoGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para uma capa de ${formData.platform} com o tema "${formData.theme}"`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImages[0], logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -42,18 +83,28 @@ const CoverPhotoGeneratorPage: React.FC = () => {
 
     const handleFillExample = async () => {
         setExampleLoading(true);
-        const prompt = "Gere um exemplo criativo para uma capa de Facebook de uma padaria artesanal.";
+        const prompt = "Gere um exemplo criativo para uma capa de Facebook de uma padaria artesanal, incluindo um texto principal e um texto secundário opcional.";
         const schema = {
             type: Type.OBJECT,
             properties: {
                 theme: { type: Type.STRING },
-                mainText: { type: Type.STRING },
+                mainText1: { type: Type.STRING, description: "O texto principal mais importante." },
+                mainText2: { type: Type.STRING, description: "Um segundo texto de apoio, opcional." },
                 style: { type: Type.STRING },
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
-            setFormData(prev => ({...prev, ...exampleData, platform: 'Facebook'}));
+            const exampleData = await generateFormExample(prompt, schema, referenceImages[0], undefined, logoImage ?? undefined);
+            setFormData(prev => ({
+                ...prev,
+                theme: exampleData.theme || prev.theme,
+                mainText1: exampleData.mainText1 || '',
+                mainText2: exampleData.mainText2 || '',
+                mainText3: '',
+                mainText4: '',
+                style: exampleData.style || prev.style,
+                platform: 'Facebook'
+            }));
         } catch (err) {
             console.error(err);
             setError("Não foi possível gerar um exemplo.");
@@ -66,11 +117,61 @@ const CoverPhotoGeneratorPage: React.FC = () => {
         e.preventDefault();
         setIsLoading(true);
         setError(null);
-        setImageUrl(null);
+
         try {
-            const prompt = `Crie uma imagem de capa para ${formData.platform} (formato 16:9). O tema é "${formData.theme}". Inclua o texto principal "${formData.mainText}" de forma proeminente e legível. O estilo deve ser ${formData.style}.`;
-            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined, null);
-            setImageUrl(url);
+            const schema = {
+                type: Type.OBJECT,
+                properties: {
+                    html_body_content: { type: Type.STRING, description: 'The HTML content for the body, a single div with relative position and fixed size (851x315px), containing absolutely positioned, contenteditable text divs.' },
+                    background_image_prompt: { type: Type.STRING, description: 'A detailed prompt for an AI to generate the background image.' },
+                },
+            };
+
+            const textElements = [formData.mainText1, formData.mainText2, formData.mainText3, formData.mainText4]
+                .filter(text => text && text.trim() !== '')
+                .map((text, index) => `- Texto ${index + 1}: "${text}"`)
+                .join('\n');
+
+            const generationPrompt = `Aja como um designer e desenvolvedor front-end. Crie o conteúdo para uma capa de Facebook (tamanho 851x315 pixels).
+            Tema: "${formData.theme}"
+            Estilo: "${formData.style}"
+            Textos a incluir:
+            ${textElements}
+
+            Gere uma resposta JSON com duas chaves: 'html_body_content' e 'background_image_prompt'.
+
+            Para 'html_body_content', crie um único 'div' container com 'position: relative; width: 851px; height: 315px; overflow: hidden; background-size: cover; background-position: center; background-image: url(BACKGROUND_IMAGE_PLACEHOLDER);'.
+            Dentro deste container, posicione os textos fornecidos como elementos 'div' com 'position: absolute' e o atributo 'contenteditable="true"'. Atribua estilos inline para 'top', 'left', 'font-size', 'font-family', 'color', e 'text-shadow' para garantir legibilidade e um bom design.
+
+            Para 'background_image_prompt', crie um prompt detalhado para uma IA gerar a imagem de fundo com base no tema e estilo fornecidos.`;
+
+            const response = await generateFormExample(generationPrompt, schema, referenceImages[0], formData.mainText1, logoImage ?? undefined);
+
+            const imageUrl = await generateImage(response.background_image_prompt, '16:9', referenceImages, logoImage ?? undefined, null);
+
+            let htmlBody = response.html_body_content.replace('BACKGROUND_IMAGE_PLACEHOLDER', imageUrl);
+
+            const fullHtml = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capa Editável</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Poppins:wght@400;600;700&family=Montserrat:wght@400;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <style> body { margin: 0; font-family: 'Inter', sans-serif; } </style>
+</head>
+<body>
+    ${htmlBody}
+</body>
+</html>`;
+            
+            sessionStorage.setItem('editorInitialHtml', fullHtml);
+            sessionStorage.setItem('editorSaveType', 'facebook_cover');
+            sessionStorage.setItem('editorProjectName', formData.mainText1 || 'Nova Capa de Facebook');
+
+            onNavigate(Page.Editor);
+
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a capa.');
         } finally {
@@ -78,27 +179,10 @@ const CoverPhotoGeneratorPage: React.FC = () => {
         }
     };
 
-    const handleAction = async (action: 'save' | 'share') => {
-        if (!imageUrl) return;
-        try {
-            const response = await fetch(imageUrl);
-            const blob = await response.blob();
-            const fileName = "capa_gerada_publixy.jpg";
-            if (action === 'save') {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-            } else if (action === 'share' && navigator.share) {
-                const file = new File([blob], fileName, { type: 'image/jpeg' });
-                await navigator.share({ title: 'Capa Gerada com Publixy', files: [file] });
-            } else { alert('A partilha não é suportada neste navegador.'); }
-        } catch (error) { console.error(`Erro ao ${action} a imagem:`, error); }
-    };
-
     const tutorialSteps = [
         { icon: 'fa-check-square', title: 'Selecione a Plataforma', description: 'Escolha se a capa é para o Facebook ou YouTube.' },
-        { icon: 'fa-pencil-alt', title: 'Descreva sua Capa', description: 'Defina o tema, o texto principal e o estilo visual desejado.' },
-        { icon: 'fa-download', title: 'Gere e Baixe', description: 'Clique para gerar e depois baixe a imagem da sua nova capa pronta para usar.' }
+        { icon: 'fa-pencil-alt', title: 'Descreva sua Capa', description: 'Defina o tema, os textos principais e o estilo visual desejado.' },
+        { icon: 'fa-edit', title: 'Gere e Edite', description: 'Clique para gerar e depois ajuste os textos e elementos no nosso editor visual.' }
     ];
 
     return (
@@ -110,18 +194,33 @@ const CoverPhotoGeneratorPage: React.FC = () => {
 
             <HowToUse steps={tutorialSteps} title="Como Criar sua Capa" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+            <div className="max-w-4xl mx-auto">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-indigo-500 space-y-6">
-                    <FormField
-                        name="platform"
-                        label="Plataforma"
-                        icon="fa-check-square"
-                        iconColor="text-indigo-500"
-                        type="select"
-                        value={formData.platform}
-                        onChange={handleChange}
-                        options={['YouTube', 'Facebook']}
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <FormField
+                            name="platform"
+                            label="Plataforma"
+                            icon="fa-check-square"
+                            iconColor="text-indigo-500"
+                            type="select"
+                            value={formData.platform}
+                            onChange={handleChange}
+                            options={['YouTube', 'Facebook']}
+                        />
+                        <div>
+                            <label className="flex items-center text-sm font-semibold text-[var(--text-secondary)] group mb-1">
+                                <i className={`fas fa-crop-alt w-6 text-center text-lg mr-2 text-indigo-500`}></i>
+                                Proporção (Aspect Ratio)
+                            </label>
+                            <input
+                                type="text"
+                                className="w-full form-input p-3 text-base bg-gray-100 dark:bg-slate-800"
+                                value={aspectRatio}
+                                readOnly
+                                disabled
+                            />
+                        </div>
+                    </div>
                     <FormField
                         name="theme"
                         label="Tema / Assunto"
@@ -132,16 +231,48 @@ const CoverPhotoGeneratorPage: React.FC = () => {
                         onAIAssist={() => handleAIAssist('theme', 'Tema / Assunto')}
                         isAILoading={aiLoadingFields.theme}
                     />
-                    <FormField
-                        name="mainText"
-                        label="Texto Principal"
-                        icon="fa-heading"
-                        iconColor="text-indigo-500"
-                        value={formData.mainText}
-                        onChange={handleChange}
-                        onAIAssist={() => handleAIAssist('mainText', 'Texto Principal')}
-                        isAILoading={aiLoadingFields.mainText}
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <FormField
+                            name="mainText1"
+                            label="Texto Principal 1"
+                            icon="fa-heading"
+                            iconColor="text-indigo-500"
+                            value={formData.mainText1}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('mainText1', 'Texto Principal 1')}
+                            isAILoading={aiLoadingFields.mainText1}
+                        />
+                         <FormField
+                            name="mainText2"
+                            label="Texto 2 (Opcional)"
+                            icon="fa-heading"
+                            iconColor="text-indigo-500"
+                            value={formData.mainText2}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('mainText2', 'Texto 2')}
+                            isAILoading={aiLoadingFields.mainText2}
+                        />
+                         <FormField
+                            name="mainText3"
+                            label="Texto 3 (Opcional)"
+                            icon="fa-heading"
+                            iconColor="text-indigo-500"
+                            value={formData.mainText3}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('mainText3', 'Texto 3')}
+                            isAILoading={aiLoadingFields.mainText3}
+                        />
+                         <FormField
+                            name="mainText4"
+                            label="Texto 4 (Opcional)"
+                            icon="fa-heading"
+                            iconColor="text-indigo-500"
+                            value={formData.mainText4}
+                            onChange={handleChange}
+                            onAIAssist={() => handleAIAssist('mainText4', 'Texto 4')}
+                            isAILoading={aiLoadingFields.mainText4}
+                        />
+                    </div>
                     <FormField
                         name="style"
                         label="Estilo Visual"
@@ -152,38 +283,39 @@ const CoverPhotoGeneratorPage: React.FC = () => {
                         onAIAssist={() => handleAIAssist('style', 'Estilo Visual')}
                         isAILoading={aiLoadingFields.style}
                     />
+                    
+                    <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700">
+                        <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Imagens de Referência (Opcional)</label>
+                        <div className="flex flex-wrap gap-4">
+                            {referenceImages.map((image, index) => (
+                                <div key={index} className="relative group w-24 h-24">
+                                    <img src={`data:${image.mimeType};base64,${image.base64}`} alt={`Referência ${index + 1}`} className="w-full h-full object-cover rounded-md" />
+                                    <button type="button" onClick={() => removeReferenceImage(index)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity" title="Remover imagem">&times;</button>
+                                </div>
+                            ))}
+                            <button type="button" className="w-24 h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-md cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30 flex flex-col items-center justify-center" onClick={() => fileInputRef.current?.click()}>
+                                <i className="fas fa-plus text-2xl text-gray-400 dark:text-gray-500"></i>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Adicionar</p>
+                            </button>
+                        </div>
+                        <input type="file" ref={fileInputRef} accept="image/*" onChange={handleFileChange} className="hidden" multiple />
+                    </div>
 
                     <ImageBrandingOptions
-                        onReferenceImageChange={setReferenceImage}
+                        onReferenceImageChange={() => {}}
                         onLogoImageChange={setLogoImage}
+                        hideReferenceImage={true}
                     />
 
                     <FormButtonGroup
                         onFillExample={handleFillExample}
                         isExampleLoading={exampleLoading}
                         isSubmitting={isLoading}
-                        submitText="Gerar Capa"
-                        submitIcon="fa-magic-wand-sparkles"
+                        submitText="Gerar e Editar Capa"
+                        submitIcon="fa-edit"
                     />
+                     {error && <p className="text-red-500 text-sm text-center mt-4">{error}</p>}
                 </form>
-                <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[300px] lg:min-h-0">
-                    {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar a sua capa</div></div>}
-                    {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
-                    {imageUrl ? (
-                        <>
-                            <img src={imageUrl} alt="Capa gerada" className="max-w-full rounded-lg" />
-                            <div className="flex items-center space-x-2 mt-4">
-                                <button onClick={() => handleAction('save')} className="btn-secondary text-sm">Salvar</button>
-                                <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm">Partilhar</button>
-                            </div>
-                        </>
-                    ) : ( !isLoading && !error &&
-                        <div className="text-center text-gray-500 dark:text-gray-400">
-                           <i className="fas fa-image fa-3x mb-4"></i>
-                           <p>A sua capa aparecerá aqui.</p>
-                        </div>
-                    )}
-                </div>
             </div>
         </section>
     );

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -51,7 +52,7 @@ const SignageGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -68,7 +69,8 @@ const SignageGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um design de sinalização. Tipo de placa: ${formData.type}. O texto visível deve ser "${formData.text}". O estilo do design deve ser ${formData.style}. A imagem deve mostrar a placa num ambiente apropriado.`;
-            const url = await generateImage(prompt, '16:9', referenceImage ?? undefined, logoImage ?? undefined);
+            // FIX: The `generateImage` function expects an array for reference images. Wrap `referenceImage` in an array if it exists.
+            const url = await generateImage(prompt, '16:9', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar a placa.');

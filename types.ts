@@ -4,6 +4,12 @@ import { GoogleGenAI, GenerateContentResponse, Type, Modality, Chat, Content } f
 
 export type Theme = 'light' | 'dark';
 
+// FIX: Added User type definition
+export interface User {
+    id: string;
+    email: string;
+}
+
 export enum Page {
     Home = 'home',
     Community = 'community',
@@ -67,15 +73,20 @@ export enum Page {
     ContractGenerator = 'contract-generator',
     EbookGenerator = 'ebook-generator',
     CreativeStudio = 'creative-studio',
-    Editor = 'editor',
-    MyContent = 'my-content',
     FanProfile = 'fan-profile',
     PaidTrafficService = 'paid-traffic-service',
-    User = 'user',
+    MasterPromptGenerator = 'master-prompt-generator',
+    SiteGenerator = 'site-generator',
     Youtubers = 'youtubers',
     Influencers = 'influencers',
     Agencies = 'agencies',
-    Freelancers = 'freelancers'
+    Freelancers = 'freelancers',
+    // FIX: Added missing page routes to the enum
+    Editor = 'editor',
+    Admin = 'admin',
+    MyContent = 'my-content',
+    User = 'user',
+    Login = 'login'
 }
 
 export interface Testimonial {
@@ -87,6 +98,7 @@ export interface Testimonial {
 }
 
 export interface PricingPlan {
+    id?: string;
     name: string;
     description: string;
     price: string;
@@ -107,6 +119,7 @@ export interface Banner {
 }
 
 export interface StudioTool {
+    id?: string;
     page: string;
     icon: string;
     title: string;
@@ -191,6 +204,7 @@ export interface CalendarPost {
     time: string; // HH:MM
     platform: string;
     content: string;
+    contentType?: 'post'; // FIX: Add optional property for type safety in MyContentPage
 }
 
 export interface BrandKit {
@@ -198,6 +212,7 @@ export interface BrandKit {
     colors: string[];
     primaryFont: string;
     secondaryFont: string;
+    brand_images: string[];
 }
 
 export interface AIToolRecommendation {
@@ -218,6 +233,7 @@ export interface Profession {
     description: string;
     tools: AIToolRecommendation[];
     useCases: UseCase[];
+    color?: string;
 }
 
 export interface SearchSource {
@@ -250,6 +266,8 @@ export interface BriefingData {
     };
     visual_identity: {
         logo_url: string;
+        logo_description: string;
+        office_description: string;
         favicon_url: string;
         brand_images: string[];
         color_palette: string[];
@@ -300,6 +318,10 @@ export interface BriefingData {
         dont_include: string;
         extra_instructions: string;
     };
+    seo: {
+        meta_title: string;
+        meta_description: string;
+    };
 }
 
 // E-book Generator Types
@@ -326,4 +348,38 @@ export interface Ebook {
   coverImageUrl: string;
   chapters: EbookChapter[];
   blueprint: EbookBlueprint; // Store original prompts for regeneration
+}
+
+export interface ImageUpload {
+    base64: string;
+    mimeType: string;
+}
+
+export interface BriefingSuggestion {
+    slogan?: string;
+    description?: string;
+    audience?: string;
+    tone_of_voice?: string;
+    main_goal?: string;
+    primary_actions?: string[];
+    sections?: string[];
+    seo_keywords?: string[];
+}
+
+// FIX: Added types for saved user content
+export interface SavedItem {
+    id: string;
+    project_name: string;
+    html_content: string;
+    updated_at: string; // ISO string
+}
+
+export interface SavedLandingPage extends SavedItem {
+    briefing_data: BriefingData;
+    contentType?: 'page';
+}
+
+export interface SavedDesign extends SavedItem {
+    design_type: string;
+    contentType?: 'design';
 }

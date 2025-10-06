@@ -54,7 +54,6 @@ const FAQPage = lazy(() => import('./pages/FAQPage'));
 const GameGeneratorPage = lazy(() => import('./pages/GameGeneratorPage'));
 const InteriorDesignerPage = lazy(() => import('./pages/InteriorDesignerPage'));
 const LetterheadGeneratorPage = lazy(() => import('./pages/LetterheadGeneratorPage'));
-const MyContentPage = lazy(() => import('./pages/MyContentPage'));
 const NotepadAndEnvelopeGeneratorPage = lazy(() => import('./pages/NotepadAndEnvelopeGeneratorPage'));
 const PaidTrafficServicePage = lazy(() => import('./pages/PaidTrafficServicePage'));
 const PersonalizedPenGeneratorPage = lazy(() => import('./pages/PersonalizedPenGeneratorPage'));
@@ -74,24 +73,18 @@ const FanProfilePage = lazy(() => import('./pages/FanProfilePage'));
 const VirtualTryOnPage = lazy(() => import('./pages/VirtualTryOnPage'));
 const MockupGeneratorPage = lazy(() => import('./pages/MockupGeneratorPage'));
 const SpecialistPage = lazy(() => import('./pages/SpecialistPage'));
-const UserPage = lazy(() => import('./pages/UserPage'));
-const EditorPage = lazy(() => import('./pages/EditorPage'));
 const EbookGeneratorPage = lazy(() => import('./pages/EbookGeneratorPage'));
+const MasterPromptGeneratorPage = lazy(() => import('./pages/MasterPromptGeneratorPage'));
+const SiteGeneratorPage = lazy(() => import('./pages/SiteGeneratorPage'));
 
 const App: React.FC = () => {
-    const [theme, setTheme] = useState<Theme>('dark');
-
     const [currentPage, setCurrentPage] = useState<string>(() => {
         const hash = window.location.hash.replace('#', '');
-        return Object.values(Page).includes(hash as Page) ? hash : Page.Home;
+        return hash || Page.Home;
     });
 
     useEffect(() => {
-        document.documentElement.className = theme;
-    }, [theme]);
-    
-    const toggleTheme = useCallback(() => {
-        setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+        document.documentElement.className = 'dark';
     }, []);
 
     const handleNavigate = useCallback((page: string) => {
@@ -99,16 +92,18 @@ const App: React.FC = () => {
         setCurrentPage(page);
         window.location.hash = page;
     }, []);
-
+    
     useEffect(() => {
         const handlePopState = () => {
-            const hash = window.location.hash.replace('#', '');
-            const page = Object.values(Page).includes(hash as Page) ? hash : (hash.startsWith('profession/') ? hash : (hash.startsWith('specialist/') ? hash : Page.Home));
-            setCurrentPage(page);
+            let hash = window.location.hash.replace('#', '');
+            setCurrentPage(hash || Page.Home);
         };
         window.addEventListener('popstate', handlePopState);
-        handlePopState();
-        return () => window.removeEventListener('popstate', handlePopState);
+        handlePopState(); 
+
+        return () => {
+            window.removeEventListener('popstate', handlePopState);
+        };
     }, []);
     
     const renderPage = () => {
@@ -122,21 +117,12 @@ const App: React.FC = () => {
             return <SpecialistPage slug={slug} onNavigate={handleNavigate} />;
         }
 
-        const siteContent = {
-            banners: constants.BANNERS,
-            studioTools: constants.studioTools,
-            testimonials: constants.testimonials,
-            pricingPlans: constants.pricingPlans,
-        };
-
-        const pageEnumKey = Object.keys(Page).find(key => Page[key as keyof typeof Page] === currentPage);
-
         switch (currentPage) {
-            case Page.Home: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
+            case Page.Home: return <HomePage onNavigate={handleNavigate} />;
             case Page.Community: return <CommunityPage onNavigate={handleNavigate} />;
             case Page.Affiliates: return <AffiliatesPage onNavigate={handleNavigate} />;
             case Page.AboutUs: return <AboutUsPage />;
-            case Page.FAQ: return <FAQPage faqs={constants.FAQ_DATA} />;
+            case Page.FAQ: return <FAQPage />;
             case Page.Contact: return <ContactPage />;
             case Page.TermsOfService: return <TermsOfServicePage />;
             case Page.PrivacyPolicy: return <PrivacyPolicyPage />;
@@ -145,7 +131,7 @@ const App: React.FC = () => {
             case Page.SocialPostGenerator: return <SocialPostGeneratorPage />;
             case Page.PostSuggestionGenerator: return <PostSuggestionGeneratorPage />;
             case Page.SocialMediaScheduling: return <SocialMediaSchedulingPage />;
-            case Page.CoverPhotoGenerator: return <CoverPhotoGeneratorPage />;
+            case Page.CoverPhotoGenerator: return <CoverPhotoGeneratorPage onNavigate={handleNavigate} />;
             case Page.AvatarGenerator: return <AvatarGeneratorPage />;
             case Page.MagicTextEditor: return <MagicTextEditorPage />;
             case Page.GoogleSearchAssistant: return <GoogleSearchAssistantPage />;
@@ -194,34 +180,19 @@ const App: React.FC = () => {
             case Page.ContractGenerator: return <ContractGeneratorPage />;
             case Page.EbookGenerator: return <EbookGeneratorPage />;
             case Page.CreativeStudio: return <CreativeStudioPage />;
-            case Page.MyContent: return <MyContentPage onNavigate={handleNavigate} />;
-            case Page.Editor: {
-                const htmlContent = sessionStorage.getItem('landingPageHtmlForEditor');
-                if (htmlContent === null) {
-                    // Redirect if no content is found, which can happen on a page refresh or direct navigation.
-                    handleNavigate(Page.MyContent);
-                    return <MyContentPage onNavigate={handleNavigate} />;
-                }
-                return <EditorPage 
-                    initialHtmlContent={htmlContent} 
-                    onBack={() => {
-                        sessionStorage.removeItem('landingPageHtmlForEditor');
-                        handleNavigate(Page.MyContent);
-                    }} 
-                />;
-            }
+            case Page.MasterPromptGenerator: return <MasterPromptGeneratorPage />;
+            case Page.SiteGenerator: return <SiteGeneratorPage />;
             case Page.FanProfile: return <FanProfilePage />;
             case Page.PaidTrafficService: return <PaidTrafficServicePage />;
-            case Page.User: return <UserPage onNavigate={handleNavigate} />;
             case Page.Youtubers: return <ProfessionalsPage type="Youtubers" />;
             case Page.Influencers: return <ProfessionalsPage type="Influencers" />;
             case Page.Agencies: return <ProfessionalsPage type="Agencies" />;
             case Page.Freelancers: return <ProfessionalsPage type="Freelancers" />;
-            default: return <HomePage onNavigate={handleNavigate} content={siteContent} />;
+            default: return <HomePage onNavigate={handleNavigate} />;
         }
     };
 
-    const isBannerPage =
+    const isBannerPage = (
         currentPage === Page.Home ||
         currentPage === Page.ImageGenerator ||
         currentPage === Page.CreativeStudio ||
@@ -233,29 +204,24 @@ const App: React.FC = () => {
         currentPage === Page.Agencies ||
         currentPage === Page.Freelancers ||
         currentPage.startsWith('profession/') ||
-        currentPage.startsWith('specialist/');
-        
-    const isEditorPage = currentPage === Page.Editor;
+        currentPage.startsWith('specialist/'));
 
     return (
         <div className="relative min-h-screen w-full overflow-x-hidden">
-            {/* Gradient background for dark mode */}
-            <div className="fixed inset-0 -z-10 bg-gradient-to-br from-[#1C163A] via-[#0D0924] to-[#110D2D] hidden dark:block"></div>
-            
             {/* Animated Blobs for dark mode */}
             <div className="fixed -top-40 -left-40 w-96 h-96 bg-purple-500/20 rounded-full filter blur-3xl animate-blob -z-10 hidden dark:block"></div>
             <div className="fixed -bottom-40 -right-40 w-96 h-96 bg-fuchsia-500/20 rounded-full filter blur-3xl animate-blob animation-delay-2000 -z-10 hidden dark:block"></div>
 
-            {!isEditorPage && <GoogleTranslateLoader />}
-            {!isEditorPage && <Header onNavigate={handleNavigate} theme={theme} toggleTheme={toggleTheme} />}
-            <main className={`main-content ${!isBannerPage && !isEditorPage ? 'pt-20' : ''}`}>
-                <Suspense fallback={<div>Carregando página...</div>}>
+            <GoogleTranslateLoader />
+            <Header onNavigate={handleNavigate} />
+            <main className={`main-content ${!isBannerPage ? 'pt-20' : ''}`}>
+                <Suspense fallback={<div className="flex h-screen w-screen items-center justify-center text-white bg-[#0D0924]">Carregando...</div>}>
                     {renderPage()}
                 </Suspense>
             </main>
-            {!isEditorPage && <Footer onNavigate={handleNavigate} />}
-            {!isEditorPage && <ChatWidget />}
-            {!isEditorPage && <BottomNavBar onNavigate={handleNavigate} currentPage={currentPage} />}
+            <Footer onNavigate={handleNavigate} />
+            <ChatWidget />
+            <BottomNavBar onNavigate={handleNavigate} currentPage={currentPage} isAuthenticated={false} />
         </div>
     );
 };

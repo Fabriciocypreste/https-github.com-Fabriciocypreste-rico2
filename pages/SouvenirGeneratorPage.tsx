@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { generateMockupImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
 import { Type } from '@google/genai';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
 
@@ -11,6 +12,7 @@ const SouvenirGeneratorPage: React.FC = () => {
         productType: 'Caneca de cerâmica branca',
         scene: 'numa mesa de madeira ao lado de uma janela com vista para uma paisagem de montanha',
     });
+    const [visualType, setVisualType] = useState('Apenas o produto');
     const [logoImage, setLogoImage] = useState<ImageUpload | null>(null);
     const [referenceImage, setReferenceImage] = useState<ImageUpload | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +32,7 @@ const SouvenirGeneratorPage: React.FC = () => {
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
             const suggestion = await generateTextSuggestion(suggestionPrompt);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
-        } catch (err) {
+        } catch (err: any) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
             setError(`Falha ao gerar sugestão para ${fieldLabel}.`);
         } finally {
@@ -50,7 +52,7 @@ const SouvenirGeneratorPage: React.FC = () => {
             required: ["productType", "scene"]
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined);
             setFormData(exampleData);
         } catch (err) {
             console.error(err);
@@ -70,7 +72,19 @@ const SouvenirGeneratorPage: React.FC = () => {
         setError(null);
         setImageUrl(null);
 
-        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}`;
+        let visualTypeString = '';
+        switch (visualType) {
+            case 'Mulher': visualTypeString = ', sendo usado por uma mulher'; break;
+            case 'Mulher Plus Size': visualTypeString = ', sendo usado por uma mulher plus size'; break;
+            case 'Homem': visualTypeString = ', sendo usado por um homem'; break;
+            case 'Homem Plus Size': visualTypeString = ', sendo usado por um homem plus size'; break;
+            case 'Criança': visualTypeString = ', sendo usado por uma criança'; break;
+            case 'Apenas o produto':
+            default:
+                visualTypeString = ', mostrando apenas o produto'; break;
+        }
+
+        const finalPrompt = `Um mockup de ${formData.productType} ${formData.scene}${visualTypeString}`;
 
         try {
             const url = await generateMockupImage(finalPrompt, logoImage, referenceImage ?? undefined);
@@ -116,23 +130,61 @@ const SouvenirGeneratorPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <form onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-pink-500 space-y-6">
-                    <FormField name="productType" label="Produto" icon="fa-box" iconColor="text-pink-500" value={formData.productType} onChange={handleChange} placeholder="Ex: Caneca de cerâmica branca" onAIAssist={() => handleAIAssist('productType', 'Produto')} isAILoading={aiLoadingFields.productType} />
-                    <FormField name="scene" label="Cena / Ambiente" icon="fa-image" iconColor="text-pink-500" type="textarea" rows={3} value={formData.scene} onChange={handleChange} placeholder="Ex: Numa mesa de madeira ao lado de uma janela" onAIAssist={() => handleAIAssist('scene', 'Cena / Ambiente')} isAILoading={aiLoadingFields.scene} />
+                    <FormField 
+                        name="productType" 
+                        label="Produto" 
+                        icon="fa-box" 
+                        iconColor="text-pink-500" 
+                        value={formData.productType} 
+                        onChange={handleChange} 
+                        placeholder="Ex: Caneca de cerâmica branca" 
+                        onAIAssist={() => handleAIAssist('productType', 'Produto')}
+                        isAILoading={aiLoadingFields.productType}
+                    />
+                    <FormField 
+                        name="scene" 
+                        label="Cena / Ambiente" 
+                        icon="fa-image" 
+                        iconColor="text-pink-500" 
+                        type="textarea" 
+                        rows={3} 
+                        value={formData.scene} 
+                        onChange={handleChange} 
+                        placeholder="Ex: Numa mesa de madeira ao lado de uma janela" 
+                        onAIAssist={() => handleAIAssist('scene', 'Cena / Ambiente')}
+                        isAILoading={aiLoadingFields.scene}
+                    />
+                    <FormField
+                        name="visualType"
+                        label="Tipo de Visual"
+                        icon="fa-user"
+                        iconColor="text-pink-500"
+                        type="select"
+                        value={visualType}
+                        onChange={(e) => setVisualType(e.target.value)}
+                        options={['Apenas o produto', 'Mulher', 'Mulher Plus Size', 'Homem', 'Homem Plus Size', 'Criança']}
+                    />
 
                     <ImageBrandingOptions
                         onReferenceImageChange={setReferenceImage}
                         onLogoImageChange={setLogoImage}
                     />
 
-                    <FormButtonGroup onFillExample={handleFillExample} isExampleLoading={exampleLoading} isSubmitting={isLoading} submitText="Gerar Mockup" submitIcon="fa-magic-wand-sparkles" />
+                    <FormButtonGroup 
+                        onFillExample={handleFillExample} 
+                        isExampleLoading={exampleLoading} 
+                        isSubmitting={isLoading} 
+                        submitText="Gerar Mockup" 
+                        submitIcon="fa-magic-wand-sparkles" 
+                    />
                 </form>
 
                 <div className="bg-gray-100 dark:bg-black/20 p-4 rounded-lg flex flex-col items-center justify-center min-h-[500px] lg:min-h-0">
-                    {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar a sua lembrança</div><p className="text-sm mt-2">Isto pode demorar um momento...</p></div>}
+                    {isLoading && <div className="text-center text-gray-500 dark:text-gray-400"><div className="loading-dots text-2xl">A criar o seu mockup</div><p className="text-sm mt-2">Isto pode demorar um momento...</p></div>}
                     {error && <div className="text-center text-red-500"><p>Ocorreu um erro: {error}</p></div>}
                     {imageUrl ? (
                         <>
-                            <img src={imageUrl} alt="Lembrança gerada" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
+                            <img src={imageUrl} alt="Mockup gerado" className="max-w-full max-h-[500px] rounded-lg shadow-md" />
                             <div className="flex items-center space-x-2 mt-4">
                                 <button onClick={() => handleAction('save')} className="btn-secondary text-sm">Salvar</button>
                                 <button onClick={() => handleAction('share')} className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md text-sm">Partilhar</button>
@@ -141,7 +193,7 @@ const SouvenirGeneratorPage: React.FC = () => {
                     ) : ( !isLoading && !error &&
                         <div className="text-center text-gray-500 dark:text-gray-400">
                            <i className="fas fa-gift fa-3x mb-4"></i>
-                           <p>O seu mockup de lembrança aparecerá aqui.</p>
+                           <p>O seu mockup aparecerá aqui.</p>
                         </div>
                     )}
                 </div>

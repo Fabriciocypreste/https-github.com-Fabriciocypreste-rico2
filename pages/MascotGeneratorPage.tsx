@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import FormField from '../components/FormField';
 import FormButtonGroup from '../components/FormButtonGroup';
@@ -30,7 +31,7 @@ const MascotGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para um mascote de ${formData.animal} no estilo ${formData.style}`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
         } catch (err) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
@@ -52,7 +53,7 @@ const MascotGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, undefined, logoImage ?? undefined);
             setFormData(prev => ({...prev, ...exampleData}));
         } catch (err) {
             console.error(err);
@@ -69,7 +70,7 @@ const MascotGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um mascote no estilo ${formData.style}. O mascote é um(a) ${formData.animal} com as cores ${formData.colors} e ${formData.accessories}. O fundo deve ser simples e branco para fácil recorte. Estilo de desenho animado, vetorial, amigável.`;
-            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '1:1', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o mascote.');

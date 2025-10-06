@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-// FIX: Changed import to a relative path.
-import { CalendarPost } from '../types';
+import { CalendarPost, User } from '../types';
 import SchedulePostModal from '../components/SchedulePostModal';
-
-const CALENDAR_STORAGE_KEY = 'publixy-calendar-posts';
+import { getCurrentUser } from '../services/authService';
 
 const platformDetails: { [key: string]: { icon: string; color: string; textColor: string } } = {
     instagram: { icon: 'fab fa-instagram', color: 'bg-gradient-to-br from-purple-500 to-pink-500', textColor: 'text-white' },
@@ -34,30 +32,42 @@ const SocialMediaSchedulingPage: React.FC = () => {
     const [posts, setPosts] = useState<CalendarPost[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
 
-    const getAllPostsFromStorage = (): CalendarPost[] => {
+    useEffect(() => {
+        setCurrentUser(getCurrentUser());
+    }, []);
+
+    const getStorageKey = useCallback(() => {
+        if (currentUser) {
+            return `publixy-calendar-posts-${currentUser.id}`;
+        }
+        return 'publixy-calendar-posts-guest'; // Fallback for guest
+    }, [currentUser]);
+
+    const getAllPostsFromStorage = useCallback((): CalendarPost[] => {
         try {
-            const postsJSON = localStorage.getItem(CALENDAR_STORAGE_KEY);
+            const postsJSON = localStorage.getItem(getStorageKey());
             return postsJSON ? JSON.parse(postsJSON) : [];
         } catch (e) {
             console.error("Failed to load posts from localStorage", e);
             return [];
         }
-    };
+    }, [getStorageKey]);
     
-    const saveAllPostsToStorage = (posts: CalendarPost[]) => {
+    const saveAllPostsToStorage = useCallback((postsToSave: CalendarPost[]) => {
         try {
-            localStorage.setItem(CALENDAR_STORAGE_KEY, JSON.stringify(posts));
+            localStorage.setItem(getStorageKey(), JSON.stringify(postsToSave));
         } catch (e) {
             console.error("Failed to save posts to localStorage", e);
             alert("Não foi possível guardar o post.");
         }
-    };
+    }, [getStorageKey]);
 
     const fetchPosts = useCallback(() => {
         const allPosts = getAllPostsFromStorage();
         setPosts(allPosts);
-    }, []);
+    }, [getAllPostsFromStorage]);
 
     useEffect(() => {
         fetchPosts();

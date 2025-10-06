@@ -4,10 +4,13 @@ import HowToUse from '../../components/HowToUse';
 import { Type } from '@google/genai';
 import CameraCaptureModal from '../../components/CameraCaptureModal';
 
-// FIX: Define a specific type for aspect ratio to match the service function signature.
 type AspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3:4';
+type GenerationMode = 'quick' | 'advanced';
 
 const ImageGeneratorTool: React.FC = () => {
+    const [generationMode, setGenerationMode] = useState<GenerationMode>('quick');
+    const [quickPrompt, setQuickPrompt] = useState('Um gato astronauta a flutuar no espaço');
+    const [whatsApp, setWhatsApp] = useState('');
     const [promptParts, setPromptParts] = useState({
         subject: 'Uma mulher bonita e profissional',
         action: 'Sorrindo para a câmera',
@@ -16,7 +19,6 @@ const ImageGeneratorTool: React.FC = () => {
         lighting: 'Luz suave de estúdio',
         details: 'Vestindo um fato azul, com um portátil'
     });
-    // FIX: Strongly type the useState hook for aspectRatio.
     const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1');
     const [isLoading, setIsLoading] = useState(false);
     const [exampleLoading, setExampleLoading] = useState(false);
@@ -28,6 +30,7 @@ const ImageGeneratorTool: React.FC = () => {
     const [brandKitLogo, setBrandKitLogo] = useState<{ base64: string; mimeType: string } | null>(null);
     const [useLogo, setUseLogo] = useState(false);
     const [isCameraOpen, setIsCameraOpen] = useState(false);
+    const [isUploadingReference, setIsUploadingReference] = useState(false);
 
     useEffect(() => {
         try {
@@ -53,6 +56,9 @@ const ImageGeneratorTool: React.FC = () => {
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            setIsUploadingReference(true);
+            setImagePreview(null);
+            setReferenceImage(null);
             const reader = new FileReader();
             reader.onload = (event) => {
                 const result = event.target?.result as string;
@@ -61,6 +67,11 @@ const ImageGeneratorTool: React.FC = () => {
                     base64: result.split(',')[1],
                     mimeType: file.type,
                 });
+                setIsUploadingReference(false);
+            };
+            reader.onerror = () => {
+                setError("Falha ao ler o ficheiro.");
+                setIsUploadingReference(false);
             };
             reader.readAsDataURL(file);
         }
@@ -69,10 +80,12 @@ const ImageGeneratorTool: React.FC = () => {
     const removeImage = () => {
         setImagePreview(null);
         setReferenceImage(null);
+        setIsUploadingReference(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
     const handleFillExample = async () => {
+        setGenerationMode('advanced'); // Switch to advanced mode to show the fields
         setExampleLoading(true);
         const prompt = "Gere um exemplo criativo para uma imagem de um 'gato astronauta a flutuar no espaço'.";
         const schema = {
@@ -102,23 +115,47 @@ const ImageGeneratorTool: React.FC = () => {
         setError(null);
         setImageUrl(null);
 
-        const finalPrompt = [
-            promptParts.style,
-            promptParts.subject,
-            promptParts.action,
-            'em', promptParts.environment,
-            'com', promptParts.lighting,
-            ',', promptParts.details
-        ].filter(Boolean).join(' ');
+        let finalPrompt: string;
+        let finalAspectRatio: AspectRatio = aspectRatio;
 
-        if (!finalPrompt.trim()) {
-            setError("Por favor, preencha os campos para criar uma imagem.");
-            setIsLoading(false);
-            return;
+        if (generationMode === 'quick') {
+            finalPrompt = `${quickPrompt}, fotografia realista, alta qualidade`;
+            if (!quickPrompt.trim()) {
+                setError("Por favor, descreva a imagem que deseja criar.");
+                setIsLoading(false);
+                return;
+            }
+        } else {
+            finalPrompt = [
+                promptParts.style,
+                promptParts.subject,
+                promptParts.action,
+                'em', promptParts.environment,
+                'com', promptParts.lighting,
+                ',', promptParts.details
+            ].filter(Boolean).join(' ');
+
+            if (!finalPrompt.trim()) {
+                setError("Por favor, preencha os campos para criar uma imagem.");
+                setIsLoading(false);
+                return;
+            }
+        }
+        
+        if (whatsApp.trim()) {
+            finalPrompt += `. Inclua de forma elegante e visível o ícone do WhatsApp junto com o número: ${whatsApp.trim()}`;
         }
 
         try {
-            const url = await generateImage(finalPrompt, aspectRatio, referenceImage ?? undefined, useLogo && brandKitLogo ? brandKitLogo : undefined);
+            const refImageArray = (generationMode === 'advanced' && referenceImage) ? [referenceImage] : undefined;
+            const logoForGen = (generationMode === 'advanced' && useLogo && brandKitLogo) ? brandKitLogo : undefined;
+            
+            const url = await generateImage(
+                finalPrompt, 
+                finalAspectRatio, 
+                refImageArray, 
+                logoForGen
+            );
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || "Ocorreu um erro ao gerar a imagem.");
@@ -159,6 +196,7 @@ const ImageGeneratorTool: React.FC = () => {
     };
 
     const handleCapture = (dataUrl: string) => {
+        setIsUploadingReference(true);
         setImagePreview(dataUrl);
         const match = dataUrl.match(/^data:(.*);base64,(.*)$/);
         if (match && match.length === 3) {
@@ -168,12 +206,21 @@ const ImageGeneratorTool: React.FC = () => {
             });
         }
         setIsCameraOpen(false);
+        setTimeout(() => setIsUploadingReference(false), 50);
     };
 
     const tutorialSteps = [
-        { icon: 'fa-pencil-alt', title: 'Descreva a Imagem', description: 'Preencha os campos para detalhar o sujeito, ação, ambiente e estilo da imagem.' },
-        { icon: 'fa-crop-alt', title: 'Ajuste o Formato', description: 'Selecione a proporção ideal para sua imagem, como Story ou Paisagem.' },
-        { icon: 'fa-download', title: 'Gere e Baixe', description: "Clique em 'Gerar Imagem' e, em seguida, salve o resultado final." }
+        { icon: 'fa-pencil-alt', title: 'Descreva a Imagem', description: 'Use a Geração Rápida para uma descrição simples ou a Avançada para mais detalhes.' },
+        { icon: 'fa-magic-wand-sparkles', title: 'Gere sua Imagem', description: "Clique em 'Gerar Imagem' e veja a IA criar sua visão em segundos." },
+        { icon: 'fa-download', title: 'Salve e Partilhe', description: "Faça o download do resultado final ou partilhe diretamente nas suas redes." }
+    ];
+
+    const aspectRatioOptions = [
+        { value: '1:1' as AspectRatio, label: 'Quadrado (1:1)' },
+        { value: '16:9' as AspectRatio, label: 'Paisagem (16:9)' },
+        { value: '9:16' as AspectRatio, label: 'Story (9:16)' },
+        { value: '4:3' as AspectRatio, label: 'Paisagem Clássica (4:3)' },
+        { value: '3:4' as AspectRatio, label: 'Retrato (3:4)' },
     ];
 
     return (
@@ -187,106 +234,189 @@ const ImageGeneratorTool: React.FC = () => {
             <HowToUse steps={tutorialSteps} title="Como Gerar Imagens"/>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                <form id="image-generator-form" onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-fuchsia-600 space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="subject" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-user-circle w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                           Sujeito Principal
-                        </label>
-                        <input type="text" id="subject" name="subject" value={promptParts.subject} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Uma mulher bonita e profissional" />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label htmlFor="action" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-running w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                               Ação / Pose
-                            </label>
-                            <input type="text" id="action" name="action" value={promptParts.action} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Sorrindo para a câmera" />
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="environment" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-image w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                               Ambiente / Fundo
-                            </label>
-                            <input type="text" id="environment" name="environment" value={promptParts.environment} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Num escritório moderno" />
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-palette w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                               Estilo Artístico
-                            </label>
-                            <select name="style" id="style" value={promptParts.style} onChange={handleChange} className="w-full form-select p-3 text-base">
-                                <option>Fotografia Realista</option>
-                                <option>Arte Digital</option>
-                                <option>Pixel Art</option>
-                                <option>Cartoon 3D</option>
-                                <option>Cinematográfico</option>
-                                <option>Pintura a Óleo</option>
-                                <option>Fantasia</option>
-                            </select>
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="lighting" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                               <i className="fas fa-lightbulb w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                               Iluminação
-                            </label>
-                            <input type="text" id="lighting" name="lighting" value={promptParts.lighting} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Luz suave de estúdio" />
-                        </div>
-                    </div>
-                     <div className="space-y-2">
-                        <label htmlFor="details" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-info-circle w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                           Detalhes Adicionais
-                        </label>
-                        <input type="text" id="details" name="details" value={promptParts.details} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Vestindo um fato azul, com um portátil" />
-                    </div>
-                    <div className="space-y-2">
-                        <label htmlFor="aspectRatio" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
-                           <i className="fas fa-crop-alt w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
-                           Proporção
-                        </label>
-                        {/* FIX: Cast the event target value to the specific AspectRatio type. */}
-                        <select id="aspectRatio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)} className="w-full form-select p-3 text-base">
-                            <option value="1:1">Quadrado (1:1)</option>
-                            <option value="16:9">Paisagem (16:9)</option>
-                            <option value="9:16">Story (9:16)</option>
-                            <option value="4:3">4:3</option>
-                            <option value="3:4">3:4</option>
-                        </select>
+                <form id="image-generator-form" onSubmit={handleSubmit} className="bg-white/75 dark:bg-slate-900/50 p-8 rounded-2xl shadow-xl border-t-4 border-fuchsia-600">
+                    <div className="flex justify-center mb-6 bg-slate-800 p-1 rounded-lg">
+                        <button
+                            type="button"
+                            onClick={() => setGenerationMode('quick')}
+                            className={`px-4 py-2 w-1/2 rounded-md text-sm font-semibold transition-colors ${
+                                generationMode === 'quick' ? 'bg-purple-600 text-white shadow' : 'text-slate-300 hover:bg-slate-700'
+                            }`}
+                        >
+                            <i className="fas fa-rocket mr-2"></i>Geração Rápida
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setGenerationMode('advanced')}
+                            className={`px-4 py-2 w-1/2 rounded-md text-sm font-semibold transition-colors ${
+                                generationMode === 'advanced' ? 'bg-purple-600 text-white shadow' : 'text-slate-300 hover:bg-slate-700'
+                            }`}
+                        >
+                            <i className="fas fa-sliders-h mr-2"></i>Geração Avançada
+                        </button>
                     </div>
 
-                    <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700">
-                        <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Imagem de Referência (Opcional)</label>
-                        {!imagePreview ? (
-                            <div className="flex flex-col sm:flex-row gap-2">
-                                <button type="button" className="flex-1 justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30 flex flex-col gap-2" onClick={() => fileInputRef.current?.click()}>
-                                    <i className="fas fa-cloud-upload-alt text-2xl text-gray-400 dark:text-gray-500"></i>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Carregar ficheiro</p>
-                                </button>
-                                <button type="button" className="flex-1 justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30 flex flex-col gap-2" onClick={() => setIsCameraOpen(true)}>
-                                    <i className="fas fa-camera text-2xl text-gray-400 dark:text-gray-500"></i>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Usar câmera</p>
-                                </button>
+                    {generationMode === 'quick' ? (
+                        <div className="space-y-6 animate-fadeIn">
+                            <div className="space-y-2">
+                                <label htmlFor="quickPrompt" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                   <i className="fas fa-pencil-alt w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                   Descreva a sua imagem
+                                </label>
+                                <textarea
+                                    id="quickPrompt"
+                                    name="quickPrompt"
+                                    value={quickPrompt}
+                                    onChange={(e) => setQuickPrompt(e.target.value)}
+                                    className="w-full form-textarea p-3 text-base"
+                                    rows={4}
+                                    placeholder="Ex: Um gato astronauta a flutuar no espaço"
+                                />
                             </div>
-                        ) : (
-                            <div className="relative group">
-                                <img src={imagePreview} alt="Pré-visualização da Referência" className="w-full max-h-48 object-contain rounded-lg" />
-                                <button type="button" onClick={removeImage} className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Remover imagem">&times;</button>
+                            <div className="space-y-2">
+                                <label htmlFor="whatsApp" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                    <i className="fab fa-whatsapp w-6 text-center text-lg mr-2 text-green-500"></i>
+                                    WhatsApp (Opcional)
+                                </label>
+                                <input
+                                    type="text"
+                                    id="whatsApp"
+                                    name="whatsApp"
+                                    value={whatsApp}
+                                    onChange={(e) => setWhatsApp(e.target.value)}
+                                    className="w-full form-input p-3 text-base"
+                                    placeholder="Ex: (11) 98765-4321"
+                                />
                             </div>
-                        )}
-                        <input type="file" ref={fileInputRef} accept="image/*" onChange={handleFileChange} className="hidden" />
-                    </div>
+                            <div className="space-y-2">
+                                <label htmlFor="aspectRatioQuick" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                   <i className="fas fa-crop-alt w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                   Proporção
+                                </label>
+                                <select id="aspectRatioQuick" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)} className="w-full form-select p-3 text-base">
+                                    {aspectRatioOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                                </select>
+                            </div>
+                            <p className="text-xs text-center text-[var(--text-secondary)]">A geração rápida usa o estilo de fotografia realista por defeito.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-6 animate-fadeIn">
+                            <div className="space-y-2">
+                                <label htmlFor="subject" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                   <i className="fas fa-user-circle w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                   Sujeito Principal
+                                </label>
+                                <input type="text" id="subject" name="subject" value={promptParts.subject} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Uma mulher bonita e profissional" />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <label htmlFor="action" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                       <i className="fas fa-running w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                       Ação / Pose
+                                    </label>
+                                    <input type="text" id="action" name="action" value={promptParts.action} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Sorrindo para a câmera" />
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="environment" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                       <i className="fas fa-image w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                       Ambiente / Fundo
+                                    </label>
+                                    <input type="text" id="environment" name="environment" value={promptParts.environment} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Num escritório moderno" />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <label htmlFor="style" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                       <i className="fas fa-palette w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                       Estilo Artístico
+                                    </label>
+                                    <select name="style" id="style" value={promptParts.style} onChange={handleChange} className="w-full form-select p-3 text-base">
+                                        <option>Fotografia Realista</option>
+                                        <option>Arte Digital</option>
+                                        <option>Pixel Art</option>
+                                        <option>Cartoon 3D</option>
+                                        <option>Cinematográfico</option>
+                                        <option>Pintura a Óleo</option>
+                                        <option>Fantasia</option>
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="lighting" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                       <i className="fas fa-lightbulb w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                       Iluminação
+                                    </label>
+                                    <input type="text" id="lighting" name="lighting" value={promptParts.lighting} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Luz suave de estúdio" />
+                                </div>
+                            </div>
+                             <div className="space-y-2">
+                                <label htmlFor="details" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                   <i className="fas fa-info-circle w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                   Detalhes Adicionais
+                                </label>
+                                <input type="text" id="details" name="details" value={promptParts.details} onChange={handleChange} className="w-full form-input p-3 text-base" placeholder="Ex: Vestindo um fato azul, com um portátil" />
+                            </div>
+                            <div className="space-y-2">
+                                <label htmlFor="whatsApp" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                    <i className="fab fa-whatsapp w-6 text-center text-lg mr-2 text-green-500"></i>
+                                    WhatsApp (Opcional)
+                                </label>
+                                <input
+                                    type="text"
+                                    id="whatsApp"
+                                    name="whatsApp"
+                                    value={whatsApp}
+                                    onChange={(e) => setWhatsApp(e.target.value)}
+                                    className="w-full form-input p-3 text-base"
+                                    placeholder="Ex: (11) 98765-4321"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label htmlFor="aspectRatio" className="flex items-center text-sm font-semibold text-[var(--text-secondary)]">
+                                   <i className="fas fa-crop-alt w-6 text-center text-lg mr-2 text-fuchsia-600"></i>
+                                   Proporção
+                                </label>
+                                <select id="aspectRatio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)} className="w-full form-select p-3 text-base">
+                                    {aspectRatioOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                                </select>
+                            </div>
 
-                    {brandKitLogo && (
-                         <div className="flex items-center justify-between bg-gray-100 dark:bg-black/30 p-2 rounded-md">
-                             <span className="text-xs font-medium text-[var(--text-primary)]">Aplicar logótipo do Kit de Marca</span>
-                             <label htmlFor="use-logo" className="relative inline-flex items-center cursor-pointer">
-                                 <input type="checkbox" id="use-logo" className="sr-only peer" checked={useLogo} onChange={(e) => setUseLogo(e.target.checked)} />
-                                 <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-                             </label>
-                         </div>
+                            <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-lg border border-dashed border-gray-300 dark:border-slate-700">
+                                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">Imagem de Referência (Opcional)</label>
+                                {isUploadingReference ? (
+                                    <div className="flex justify-center items-center w-full h-24">
+                                        <div className="spinner !w-8 !h-8" role="status" aria-label="Processando imagem"></div>
+                                        <span className="ml-4 text-sm text-[var(--text-secondary)]">A processar imagem...</span>
+                                    </div>
+                                ) : !imagePreview ? (
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        <button type="button" className="flex-1 justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30 flex flex-col gap-2" onClick={() => fileInputRef.current?.click()}>
+                                            <i className="fas fa-cloud-upload-alt text-2xl text-gray-400 dark:text-gray-500"></i>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">Carregar ficheiro</p>
+                                        </button>
+                                        <button type="button" className="flex-1 justify-center items-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-black/30 flex flex-col gap-2" onClick={() => setIsCameraOpen(true)}>
+                                            <i className="fas fa-camera text-2xl text-gray-400 dark:text-gray-500"></i>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">Usar câmera</p>
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="relative group">
+                                        <img src={imagePreview} alt="Pré-visualização da Referência" className="w-full max-h-48 object-contain rounded-lg" />
+                                        <button type="button" onClick={removeImage} className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Remover imagem">&times;</button>
+                                    </div>
+                                )}
+                                <input type="file" ref={fileInputRef} accept="image/*" onChange={handleFileChange} className="hidden" />
+                            </div>
+
+                            {brandKitLogo && (
+                                 <div className="flex items-center justify-between bg-gray-100 dark:bg-black/30 p-2 rounded-md">
+                                     <span className="text-xs font-medium text-[var(--text-primary)]">Aplicar logótipo do Kit de Marca</span>
+                                     <label htmlFor="use-logo" className="relative inline-flex items-center cursor-pointer">
+                                         <input type="checkbox" id="use-logo" className="sr-only peer" checked={useLogo} onChange={(e) => setUseLogo(e.target.checked)} />
+                                         <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+                                     </label>
+                                 </div>
+                            )}
+                        </div>
                     )}
                     
                     <div className="flex flex-col sm:flex-row gap-4 !mt-8">

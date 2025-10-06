@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { generateImage, generateFormExample, generateTextSuggestion } from '../services/geminiService';
 import HowToUse from '../components/HowToUse';
-import ImageBrandingOptions, { ImageUpload } from '../components/ImageBrandingOptions';
+import { ImageUpload } from '../types';
+import ImageBrandingOptions from '../components/ImageBrandingOptions';
 import { Type } from '@google/genai';
 import BackButton from '../components/BackButton';
 import FormField from '../components/FormField';
@@ -32,7 +33,7 @@ const AvatarGeneratorPage: React.FC = () => {
         try {
             const contextPrompt = `para um avatar no estilo ${formData.style} de um(a) ${formData.gender}`;
             const suggestionPrompt = `Gere um exemplo criativo e conciso para o campo de formulário "${fieldLabel}". O contexto é: ${contextPrompt}. A resposta deve ser apenas o texto para o campo, sem aspas.`;
-            const suggestion = await generateTextSuggestion(suggestionPrompt);
+            const suggestion = await generateTextSuggestion(suggestionPrompt, referenceImage ?? undefined, logoImage ?? undefined);
             setFormData(prev => ({ ...prev, [fieldName]: suggestion.trim().replace(/^"|"$/g, '') }));
         } catch (err) {
             console.error(`AI assist failed for ${String(fieldName)}:`, err);
@@ -56,7 +57,7 @@ const AvatarGeneratorPage: React.FC = () => {
             },
         };
         try {
-            const exampleData = await generateFormExample(prompt, schema);
+            const exampleData = await generateFormExample(prompt, schema, referenceImage ?? undefined, undefined, logoImage ?? undefined);
             setFormData(prev => ({...prev, ...exampleData, style: 'Anime'}));
         } catch (err) {
             console.error(err);
@@ -73,7 +74,7 @@ const AvatarGeneratorPage: React.FC = () => {
         setImageUrl(null);
         try {
             const prompt = `Crie um avatar para perfil de rede social (foto de rosto/busto). Estilo de arte: ${formData.style}. Gênero: ${formData.gender}. Cabelo: ${formData.hair}. Acessórios: ${formData.accessories}. O fundo deve ser ${formData.background}.`;
-            const url = await generateImage(prompt, '1:1', referenceImage ?? undefined, logoImage ?? undefined, null);
+            const url = await generateImage(prompt, '1:1', referenceImage ? [referenceImage] : undefined, logoImage ?? undefined, null);
             setImageUrl(url);
         } catch (err: any) {
             setError(err.message || 'Ocorreu um erro ao gerar o avatar.');
